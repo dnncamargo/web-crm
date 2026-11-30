@@ -56,6 +56,7 @@ function renderOrderForm({
       clients={availableClients}
       addresses={addresses}
       products={products}
+      salesUnitOptions={["unidade"]}
       onCancel={() => undefined}
       onSave={onSave}
       onCreateClient={onCreateClient}

@@ -6,40 +6,27 @@ import { Switch } from "../../../components/ui/Switch";
 import { parseCurrencyInput } from "../../../utils/money";
 import type { Tag } from "../../tags/tagTypes";
 import type { NewProductData, Product } from "../productTypes";
-
-const DEFAULT_PRODUCT_UNIT = "unidade";
+import { getDefaultSalesUnitLabel } from "../../tags/salesUnitOptions";
 
 interface ProductFormProps {
   product?: Product;
   productCategories: Tag[];
-  productUnits: Tag[];
+  productUnitOptions: string[];
+  productUnitsLoading: boolean;
   availableTags: Tag[];
   onCancel: () => void;
   onSave: (data: NewProductData) => Promise<void>;
-}
-
-function getProductUnitOptions(productUnits: Tag[]) {
-  const options = [DEFAULT_PRODUCT_UNIT];
-
-  productUnits.forEach((unitOption) => {
-    const label = unitOption.label.trim();
-
-    if (label && !options.some((currentOption) => currentOption.toLowerCase() === label.toLowerCase())) {
-      options.push(label);
-    }
-  });
-
-  return options;
 }
 
 function formatPriceInput(value?: number | null) {
   return value ? String(value).replace(".", ",") : "";
 }
 
-export function ProductForm({ product, productCategories, productUnits, availableTags, onCancel, onSave }: ProductFormProps) {
+export function ProductForm({ product, productCategories, productUnitOptions, productUnitsLoading, availableTags, onCancel, onSave }: ProductFormProps) {
   const [name, setName] = useState(product?.name ?? "");
   const [categoryId, setCategoryId] = useState(product?.categoryId ?? "");
-  const [unit, setUnit] = useState(product?.unit ?? DEFAULT_PRODUCT_UNIT);
+  const [unit, setUnit] = useState(product?.unit ?? "");
+  const [unitTouched, setUnitTouched] = useState(false);
   const [suggestedPrice, setSuggestedPrice] = useState(formatPriceInput(product?.suggestedPrice));
   const [notes, setNotes] = useState(product?.notes ?? "");
   const [active, setActive] = useState(product?.active ?? true);
@@ -48,9 +35,10 @@ export function ProductForm({ product, productCategories, productUnits, availabl
 
   const selectedCategory = productCategories.find((category) => category.id === categoryId);
 
-  const unitOptions = getProductUnitOptions(productUnits);
-
-  const hasLegacyUnit = Boolean(unit) && !unitOptions.some((unitOption) => unitOption.toLowerCase() === unit.toLowerCase());
+  const unitOptions = productUnitOptions;
+  const selectedUnit = unit || (!product && !productUnitsLoading && !unitTouched ? getDefaultSalesUnitLabel(unitOptions) : "");
+  const hasLegacyUnit = Boolean(selectedUnit.trim()) && !unitOptions.includes(selectedUnit);
+  const canSaveUnit = unitOptions.includes(selectedUnit) || Boolean(product?.unit?.trim() && product.unit === selectedUnit);
 
   function toggleTag(tagId: string) {
     setSelectedTagIds((currentTagIds) => (currentTagIds.includes(tagId) ? currentTagIds.filter((currentTagId) => currentTagId !== tagId) : [...currentTagIds, tagId]));
@@ -61,7 +49,7 @@ export function ProductForm({ product, productCategories, productUnits, availabl
 
     const trimmedName = name.trim();
 
-    if (!trimmedName) {
+    if (!trimmedName || productUnitsLoading || !canSaveUnit) {
       return;
     }
 
@@ -71,7 +59,7 @@ export function ProductForm({ product, productCategories, productUnits, availabl
       name: trimmedName,
       categoryId: selectedCategory?.id ?? null,
       categoryLabel: selectedCategory?.label ?? null,
-      unit: unit.trim() || DEFAULT_PRODUCT_UNIT,
+      unit: selectedUnit.trim(),
       suggestedPrice: suggestedPrice.trim() ? parseCurrencyInput(suggestedPrice) : null,
       active,
       tagIds: selectedTagIds,
@@ -113,7 +101,16 @@ export function ProductForm({ product, productCategories, productUnits, availabl
 
               <label>
                 Unidade de venda
-                <select value={unit} onChange={(event) => setUnit(event.target.value)}>
+                <select
+                  value={selectedUnit}
+                  required
+                  disabled={productUnitsLoading}
+                  onChange={(event) => {
+                    setUnitTouched(true);
+                    setUnit(event.target.value);
+                  }}
+                >
+                  {!selectedUnit && <option value="">Selecione uma unidade</option>}
                   {hasLegacyUnit && <option value={unit}>{unit} antiga</option>}
 
                   {unitOptions.map((unitOption) => (
@@ -132,7 +129,10 @@ export function ProductForm({ product, productCategories, productUnits, availabl
 
             {productCategories.length === 0 && <p className="panel-muted">Nenhuma categoria cadastrada. Crie etiquetas em Produto → Categoria.</p>}
 
-            {productUnits.length === 0 && <p className="panel-muted">A unidade padrão “unidade” será usada. Outras unidades podem ser criadas em Produto → Unidade de venda.</p>}
+            {productUnitsLoading && <p className="panel-muted">Carregando unidades de venda...</p>}
+            {!productUnitsLoading && unitOptions.length === 0 && (
+              <p className="panel-muted">Nenhuma unidade ativa cadastrada. Crie uma etiqueta em Produto → Unidade de venda antes de cadastrar um Produto.</p>
+            )}
           </section>
         </section>
 
@@ -183,7 +183,7 @@ export function ProductForm({ product, productCategories, productUnits, availabl
         </div>
 
         <div className="panel-actions">
-          <Button type="submit" disabled={saving || !name.trim()}>
+          <Button type="submit" disabled={saving || !name.trim() || productUnitsLoading || !canSaveUnit}>
             {saving ? "Salvando..." : product ? "Salvar alterações" : "Salvar produto"}
           </Button>
         </div>

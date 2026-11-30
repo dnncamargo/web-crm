@@ -7,6 +7,7 @@ import { PageHeader } from "../../components/ui/PageHeader";
 import { SlidePanel } from "../../components/ui/SlidePanel";
 import { isProductStructuralGroup } from "../tags/tagConfig";
 import { useTags } from "../tags/useTags";
+import { getActiveSalesUnitLabels } from "../tags/salesUnitOptions";
 import { ProductDetailsPanelContent } from "./components/ProductDetailsPanelContent";
 import { ProductForm } from "./components/ProductForm";
 import { ProductListView } from "./components/ProductListView";
@@ -31,7 +32,7 @@ export function ProductsPage() {
     editProduct,
   } = useProducts();
 
-  const { activeTags, getTagsByEntityAndGroup } = useTags();
+  const { activeTags, getTagsByEntityAndGroup, loadingTags } = useTags();
 
   const [panel, setPanel] = useState<ProductPanelState>(null);
   const [stackedEditProduct, setStackedEditProduct] =
@@ -40,7 +41,9 @@ export function ProductsPage() {
 
   const productCategories = getTagsByEntityAndGroup("product", "Categoria");
 
-  const productUnits = getTagsByEntityAndGroup("product", "Unidade de venda");
+  const productUnits = getActiveSalesUnitLabels(
+    getTagsByEntityAndGroup("product", "Unidade de venda"),
+  );
 
   const tagLabelsById = useMemo(
     () => Object.fromEntries(activeTags.map((tag) => [tag.id, tag.label])),
@@ -187,7 +190,8 @@ export function ProductsPage() {
         {panel?.type === "create-product" && (
           <ProductForm
             productCategories={productCategories}
-            productUnits={productUnits}
+            productUnitOptions={productUnits}
+            productUnitsLoading={loadingTags}
             availableTags={productAvailableTags}
             onCancel={closePanel}
             onSave={handleCreateProduct}
@@ -207,7 +211,8 @@ export function ProductsPage() {
           <ProductForm
             product={stackedEditProduct}
             productCategories={productCategories}
-            productUnits={productUnits}
+            productUnitOptions={productUnits}
+            productUnitsLoading={loadingTags}
             availableTags={productAvailableTags}
             onCancel={() => setStackedEditProduct(null)}
             onSave={handleEditProduct}
