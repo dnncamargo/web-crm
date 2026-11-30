@@ -12,6 +12,7 @@ import type { NewClientData } from "../clients/clientTypes";
 import { useClients } from "../clients/useClients";
 import { useProducts } from "../products/useProducts";
 import { useTags } from "../tags/useTags";
+import { getActiveSalesUnitLabels } from "../tags/salesUnitOptions";
 import { isProductStructuralGroup } from "../tags/tagConfig";
 import { OrderCalendarView } from "./components/OrderCalendarView";
 import { OrderForm } from "./components/OrderForm";
@@ -42,7 +43,7 @@ export function OrdersPage() {
 
   const { products, loadingProducts, productsError } = useProducts();
   const { orders, filteredOrders, search, setSearch, showOnlyActive, setShowOnlyActive, loadingOrders, ordersError, addOrder, editOrder, registerPayment, correctPayment } = useOrders(products);
-  const { tags, activeTags } = useTags();
+  const { tags, activeTags, loadingTags, getTagsByEntityAndGroup } = useTags();
 
   const [panel, setPanel] = useState<OrderPanelState>(null);
   const [showFilters, setShowFilters] = useState(false);
@@ -76,6 +77,10 @@ export function OrdersPage() {
         return isAvailableForOrderItem && !isStructuralProductTag;
       }),
     [activeTags],
+  );
+
+  const salesUnitOptions = getActiveSalesUnitLabels(
+    getTagsByEntityAndGroup("product", "Unidade de venda"),
   );
 
   const visibleOrders = useMemo(() => {
@@ -388,6 +393,8 @@ export function OrdersPage() {
             panelLevel={1}
             addresses={addresses}
             products={products}
+            salesUnitOptions={salesUnitOptions}
+            salesUnitsLoading={loadingTags}
             itemTags={orderItemTags}
             onCancel={requestCloseOrderFormPanel}
             onSave={handleCreateOrder}
@@ -405,6 +412,8 @@ export function OrdersPage() {
             panelLevel={1}
             addresses={addresses}
             products={products}
+            salesUnitOptions={salesUnitOptions}
+            salesUnitsLoading={loadingTags}
             itemTags={orderItemTags}
             onCancel={requestCloseOrderFormPanel}
             onSave={handleEditOrder}
@@ -432,6 +441,8 @@ export function OrdersPage() {
             panelLevel={2}
             addresses={addresses}
             products={products}
+            salesUnitOptions={salesUnitOptions}
+            salesUnitsLoading={loadingTags}
             itemTags={orderItemTags}
             onCancel={requestCloseStackedOrderFormPanel}
             onSave={handleStackedEditOrder}

@@ -24,6 +24,7 @@ import type { Product } from "../../products/productTypes";
 import type { NewOrderData, Order, OrderItem, OrderStatus } from "../orderTypes";
 import { AddressPickerContent } from "../../addresses/components/AddressPickerContent";
 import type { Tag } from "../../tags/tagTypes";
+import { findActiveSalesUnitLabel, getDefaultSalesUnitLabel } from "../../tags/salesUnitOptions";
 
 interface OrderFormItem {
   id: string;
@@ -47,6 +48,8 @@ interface OrderFormProps {
   panelLevel?: 1 | 2;
   addresses: Address[];
   products: Product[];
+  salesUnitOptions: string[];
+  salesUnitsLoading?: boolean;
   itemTags?: Tag[];
   onCancel: () => void;
   onSave: (data: NewOrderData) => Promise<void>;
@@ -105,17 +108,16 @@ function getFinancialSignature(
   });
 }
 
-const DEFAULT_ITEM_UNIT = "unidade";
-
 type OrderItemWithUnit = OrderItem & {
   unit?: string;
 };
 
-function getProductUnit(product?: Product) {
-  return product?.unit?.trim() || DEFAULT_ITEM_UNIT;
+function getProductUnit(product: Product | undefined, salesUnitOptions: string[]) {
+  return findActiveSalesUnitLabel(product?.unit, salesUnitOptions)
+    ?? getDefaultSalesUnitLabel(salesUnitOptions);
 }
 
-export function OrderForm({ order, orders, clients, clientsLoading = false, addresses, products, itemTags = [], onCancel, onSave, onCreateAddress, onCreateClient, panelLevel = 1, onDirtyChange }: OrderFormProps) {
+export function OrderForm({ order, orders, clients, clientsLoading = false, addresses, products, salesUnitOptions, salesUnitsLoading = false, itemTags = [], onCancel, onSave, onCreateAddress, onCreateClient, panelLevel = 1, onDirtyChange }: OrderFormProps) {
   const [clientId, setClientId] = useState(order?.clientId ?? "");
   const [clientSearch, setClientSearch] = useState(order?.clientName ?? clients.find((client) => client.id === order?.clientId)?.name ?? "");
   const [clientListOpen, setClientListOpen] = useState(false);
@@ -133,6 +135,7 @@ export function OrderForm({ order, orders, clients, clientsLoading = false, addr
   const [createdAddress, setCreatedAddress] = useState<Address | null>(null);
   const [saving, setSaving] = useState(false);
   const savingRef = useRef(false);
+  const [unitTouchedItemIds, setUnitTouchedItemIds] = useState<string[]>([]);
 
   const initialItems: OrderFormItem[] = order?.items.length
     ? order.items.map((item) => {
@@ -143,7 +146,7 @@ export function OrderForm({ order, orders, clients, clientsLoading = false, addr
           productId: item.productId,
           productName: item.productName,
           quantity: String(item.quantity),
-          unit: savedItem.unit ?? DEFAULT_ITEM_UNIT,
+          unit: savedItem.unit ?? "",
           unitPrice: currencyToInput(item.unitPrice),
           notes: item.notes ?? "",
           tagIds: item.tagIds ?? [],
@@ -157,7 +160,7 @@ export function OrderForm({ order, orders, clients, clientsLoading = false, addr
           productId: "",
           productName: "",
           quantity: "1",
-          unit: DEFAULT_ITEM_UNIT,
+          unit: getDefaultSalesUnitLabel(salesUnitOptions),
           unitPrice: "",
           notes: "",
           tagIds: [],
@@ -269,13 +272,12 @@ export function OrderForm({ order, orders, clients, clientsLoading = false, addr
     return [...inactiveCurrentProducts, ...activeProducts];
   }, [activeProducts, order?.items, products]);
 
-  const itemUnitOptions = useMemo(() => {
-  const productUnits = activeProducts
-      .map((product) => product.unit?.trim())
-      .filter((unit): unit is string => Boolean(unit));
-
-    return Array.from(new Set([DEFAULT_ITEM_UNIT, ...productUnits]));
-  }, [activeProducts]);
+  const itemUnitOptions = salesUnitOptions;
+  function getItemUnitValue(item: OrderFormItem) {
+    if (item.unit || unitTouchedItemIds.includes(item.id) || salesUnitsLoading) return item.unit;
+    if (order?.items.some((savedItem) => savedItem.id === item.id)) return item.unit;
+    return getDefaultSalesUnitLabel(itemUnitOptions);
+  }
 
   const selectedClient = selectableClients.find((client) => client.id === clientId);
   const selectedAddress = addresses.find((address) => address.id === addressId) ??
@@ -283,17 +285,21 @@ export function OrderForm({ order, orders, clients, clientsLoading = false, addr
 
   const parsedItems: OrderItem[] = items
     .map((item) => {
-      const product = products.find((currentProduct) => currentProduct.id === item.productId);
       const quantity = Number(item.quantity.replace(",", "."));
       const unitPrice = parseMoneyOrZero(item.unitPrice);
       const productName = getOrderItemProductName(item, products);
+      const savedItem = order?.items.find((currentItem) => currentItem.id === item.id);
+      const unitWasTouched = unitTouchedItemIds.includes(item.id);
+      const unit = savedItem && !unitWasTouched
+        ? savedItem.unit
+        : getItemUnitValue(item).trim();
 
       return {
         id: item.id,
         productId: item.productId,
         productName,
         quantity: Number.isFinite(quantity) ? quantity : 0,
-        unit: item.unit.trim() || getProductUnit(product),
+        ...(unit === undefined ? {} : { unit }),
         unitPrice,
         total: (Number.isFinite(quantity) ? quantity : 0) * unitPrice,
         notes: item.showNotes ? item.notes.trim() : "",
@@ -313,6 +319,12 @@ export function OrderForm({ order, orders, clients, clientsLoading = false, addr
   const parsedInitialPayment = parseMoneyOrZero(initialPayment);
   const cashPaid = order ? getOrderCashPaid(order) : parsedInitialPayment;
   const total = calculateOrderTotal(parsedItems, parsedDeliveryFee);
+  const hasInvalidItemUnit = parsedItems.some((item) => {
+    if (itemUnitOptions.includes(item.unit ?? "")) return false;
+    const isUnchangedHistoricalUnit = order?.items.some((savedItem) => savedItem.id === item.id)
+      && !unitTouchedItemIds.includes(item.id);
+    return !isUnchangedHistoricalUnit;
+  });
 
   const shouldPreserveSettledCredit = Boolean(
     order && !financialChanged && getPaymentStatus(order) === "paid",
@@ -345,10 +357,14 @@ export function OrderForm({ order, orders, clients, clientsLoading = false, addr
   function handleProductChange(itemId: string, productId: string) {
     const selectedProduct = products.find((product) => product.id === productId);
 
+    setUnitTouchedItemIds((currentIds) => currentIds.includes(itemId)
+      ? currentIds
+      : [...currentIds, itemId]);
+
     updateItem(itemId, {
       productId,
       productName: selectedProduct?.name ?? "",
-      unit: getProductUnit(selectedProduct),
+      unit: getProductUnit(selectedProduct, itemUnitOptions),
       unitPrice:
         selectedProduct?.suggestedPrice !== undefined &&
         selectedProduct.suggestedPrice !== null
@@ -402,7 +418,7 @@ export function OrderForm({ order, orders, clients, clientsLoading = false, addr
       productId: "",
       productName: "",
       quantity: "1",
-      unit: DEFAULT_ITEM_UNIT,
+      unit: getDefaultSalesUnitLabel(itemUnitOptions),
       unitPrice: "",
       notes: "",
       tagIds: [],
@@ -427,7 +443,7 @@ export function OrderForm({ order, orders, clients, clientsLoading = false, addr
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
 
-    if (savingRef.current || !selectedClient || !deliveryDateTime || parsedItems.length === 0) {
+    if (savingRef.current || !selectedClient || !deliveryDateTime || parsedItems.length === 0 || hasInvalidItemUnit || salesUnitsLoading) {
       return;
     }
 
@@ -511,7 +527,7 @@ export function OrderForm({ order, orders, clients, clientsLoading = false, addr
     if (!productName) {
       return `Item ${index + 1} sem produto`;
     }
-    return `${item.quantity || "0"} ${item.unit || DEFAULT_ITEM_UNIT} · ${productName} · ${formatCurrencyBR(itemTotal)}`;
+    return `${item.quantity || "0"}${item.unit ? ` ${item.unit}` : ""} · ${productName} · ${formatCurrencyBR(itemTotal)}`;
   }
 
   function requestRemoveItem(item: OrderFormItem, index: number) {
@@ -829,6 +845,7 @@ export function OrderForm({ order, orders, clients, clientsLoading = false, addr
                         Produto
                         <select
                           value={expandedItem.productId}
+                          disabled={salesUnitsLoading}
                           onChange={(event) =>
                             handleProductChange(expandedItem.id, event.target.value)
                           }
@@ -866,13 +883,24 @@ export function OrderForm({ order, orders, clients, clientsLoading = false, addr
                         <label>
                           Unidade
                           <select
-                            value={expandedItem.unit}
+                            value={getItemUnitValue(expandedItem)}
+                            required={!order?.items.some((savedItem) => savedItem.id === expandedItem.id)
+                              || unitTouchedItemIds.includes(expandedItem.id)}
+                            disabled={salesUnitsLoading}
                             onChange={(event) =>
-                              updateItem(expandedItem.id, { unit: event.target.value })
+                              {
+                                setUnitTouchedItemIds((currentIds) => currentIds.includes(expandedItem.id)
+                                  ? currentIds
+                                  : [...currentIds, expandedItem.id]);
+                                updateItem(expandedItem.id, { unit: event.target.value });
+                              }
                             }
                           >
-                            {!itemUnitOptions.includes(expandedItem.unit) && (
-                              <option value={expandedItem.unit}>{expandedItem.unit}</option>
+                            {!getItemUnitValue(expandedItem) && <option value="">Selecione uma unidade</option>}
+                            {!itemUnitOptions.includes(getItemUnitValue(expandedItem)) && getItemUnitValue(expandedItem) && (
+                              <option value={getItemUnitValue(expandedItem)}>
+                                {getItemUnitValue(expandedItem)}{order?.items.some((savedItem) => savedItem.id === expandedItem.id && savedItem.unit === getItemUnitValue(expandedItem)) ? " (histórica)" : ""}
+                              </option>
                             )}
 
                             {itemUnitOptions.map((unitOption) => (
@@ -883,6 +911,11 @@ export function OrderForm({ order, orders, clients, clientsLoading = false, addr
                           </select>
                         </label>
                       </div>
+
+                      {salesUnitsLoading && <p className="panel-muted">Carregando unidades de venda...</p>}
+                      {!salesUnitsLoading && itemUnitOptions.length === 0 && (
+                        <p className="panel-muted">Nenhuma unidade ativa cadastrada. Crie uma etiqueta em Produto → Unidade de venda antes de selecionar unidades para novos itens.</p>
+                      )}
 
                       <label>
                         Preço negociado
@@ -1078,7 +1111,7 @@ export function OrderForm({ order, orders, clients, clientsLoading = false, addr
         </div>
 
         <div className="panel-footer">
-          <Button type="submit" disabled={saving || !selectedClient || !deliveryDateTime || parsedItems.length === 0}>
+          <Button type="submit" disabled={saving || !selectedClient || !deliveryDateTime || parsedItems.length === 0 || hasInvalidItemUnit || salesUnitsLoading}>
             {saving ? "Salvando..." : "Salvar pedido"}
           </Button>
         </div>
