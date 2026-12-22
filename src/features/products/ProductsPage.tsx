@@ -33,7 +33,7 @@ export function ProductsPage() {
     editProduct,
   } = useProducts();
 
-  const { activeTags, getTagsByEntityAndGroup, loadingTags } = useTags();
+  const { tags, activeTags, getTagsByEntityAndGroup, loadingTags } = useTags();
 
   const [panel, setPanel] = useState<ProductPanelState>(null);
   const [stackedEditProduct, setStackedEditProduct] =
@@ -47,8 +47,8 @@ export function ProductsPage() {
   );
 
   const tagsById = useMemo<Record<string, Tag>>(
-    () => Object.fromEntries(activeTags.map((tag) => [tag.id, tag])),
-    [activeTags]
+    () => Object.fromEntries(tags.map((tag) => [tag.id, tag])),
+    [tags]
   );
 
   const productAvailableTags = useMemo(
