@@ -60,17 +60,11 @@ describe("createOrderReceiptPdf", () => {
   });
 
   it("includes the optional Pix QR code when supplied", () => {
-    const qrCanvas = document.createElement("canvas");
-    qrCanvas.width = 8;
-    qrCanvas.height = 8;
-    const context = qrCanvas.getContext("2d");
-    expect(context).not.toBeNull();
-    context!.fillStyle = "#000";
-    context!.fillRect(0, 0, 8, 8);
+    const qrPngDataUrl = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jNioAAAAASUVORK5CYII=";
 
     const withoutQr = createOrderReceiptPdf(receipt).output("blob");
     const withQr = createOrderReceiptPdf(receipt, {
-      pixQrDataUrl: qrCanvas.toDataURL("image/png"),
+      pixQrDataUrl: qrPngDataUrl,
       pixAmount: 10,
     }).output("blob");
 
