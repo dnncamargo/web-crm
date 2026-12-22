@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { Product } from "../products/productTypes";
+import type { Tag } from "../tags/tagTypes";
 import type { PrintJobRaster } from "../printers/printJobTypes";
 import type { PrinterConfiguration } from "../printers/printerTypes";
 import type { StoreProfile } from "../store-profile/storeProfileTypes";
@@ -25,7 +26,7 @@ const order: Order = {
   tagIds: [],
 };
 const products: Product[] = [];
-const tags = [];
+const tags: Tag[] = [];
 const storeProfile: StoreProfile = { displayName: "Loja" };
 const printer: PrinterConfiguration = {
   id: "printer-1",
