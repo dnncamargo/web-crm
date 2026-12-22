@@ -1494,13 +1494,6 @@
   margin: 0;
 }
 
-@page receipt-pdf {
-  size: A4 portrait;
-  margin: 12mm;
-}
-
-.receipt-page-pdf { page: receipt-pdf; }
-
 @media print {
   html,
   body,
@@ -1513,10 +1506,6 @@
   body {
     margin: 0;
   }
-
-  html:has(.receipt-page-pdf),
-  body:has(.receipt-page-pdf),
-  body:has(.receipt-page-pdf) #root { width: auto; }
 
   .receipt-page {
     min-height: 0;
@@ -1544,17 +1533,6 @@
     box-shadow: none !important;
     color: #000 !important;
   }
-
-  body:has(.receipt-page-pdf) * { visibility: hidden !important; }
-  .receipt-page-pdf,
-  .receipt-page-pdf .receipt-paper,
-  .receipt-page-pdf .receipt-paper * { visibility: visible !important; }
-  .receipt-page-pdf { width: 100%; min-height: 0; padding: 0; }
-  .receipt-page-pdf .receipt-paper {
-    width: 100%; max-width: 180mm; margin: 0 auto; padding: 0; border: 0;
-    font-size: 10.5pt; line-height: 1.45;
-  }
-  .receipt-page-pdf .receipt-logo { max-width: 32mm; }
 }
 
 @media (max-width: 560px) {
