@@ -18,8 +18,9 @@ const receipt: OrderReceiptDocument = {
       name: "Produto de Teste",
       total: "R$ 20,00",
       details: "2 un × R$ 10,00",
-      tagLabels: ["Congelado", "Sem lactose"],
-      notes: "Manter refrigerado",
+      variationLabels: ["Maracujá", "Coco"],
+      tagLabels: ["Vegano", "Sem lactose"],
+      notes: "Em formas de acetato",
     },
   ],
   summary: {
@@ -51,6 +52,7 @@ describe("createOrderReceiptPdf", () => {
       items: receipt.items.map((item) => ({
         ...item,
         notes: "Observação extensa. ".repeat(45),
+        variationLabels: ["Maracujá", "Coco"],
         tagLabels: ["Rótulo de produto com descrição detalhada. ".repeat(4)],
       })),
     });
