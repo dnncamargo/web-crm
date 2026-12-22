@@ -114,7 +114,8 @@ describe("OrderReceiptDocument", () => {
     const job = createOrderReceiptPrintJob(document, { columns: 48, brandName: storeDisplayName });
     const text = job.commands.filter((command) => command.type === "text").map((command) => command.text).join("\n");
     expect(text).toContain("CNPJ: 12.345.678/0001-99");
-    expect(text).toContain("Rótulo: Congelado");
+    expect(text).toContain("Congelado");
+    expect(text).not.toContain("Rótulo:");
     expect(text).toContain("Observação: Manter refrigerado");
   });
 
@@ -126,7 +127,8 @@ describe("OrderReceiptDocument", () => {
     }] }), products, { tags: [{ ...tags[0], label: longLabel }] });
     const job = createOrderReceiptPrintJob(document, { columns: 32, brandName: storeDisplayName });
     const textLines = job.commands.filter((command) => command.type === "text");
-    expect(textLines.some((command) => command.text.startsWith("Rótulo:"))).toBe(true);
+    expect(textLines.some((command) => command.text.includes("Produto artesanal"))).toBe(true);
+    expect(textLines.some((command) => command.text.startsWith("Rótulo:"))).toBe(false);
     expect(textLines.some((command) => command.text.startsWith("Observação:"))).toBe(true);
     expect(textLines.every((command) => command.text.length <= 32)).toBe(true);
   });
