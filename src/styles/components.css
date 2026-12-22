@@ -1224,15 +1224,20 @@
 }
 
 /* Store profile controls */
-.panel-checkbox {
+.panel-field-group label.panel-checkbox {
   display: flex;
+  flex-direction: row;
   align-items: center;
+  justify-content: flex-start;
   gap: 8px;
+  width: 100%;
+  min-height: 32px;
 }
 
 .panel-checkbox input[type="checkbox"] {
   width: auto;
   flex: 0 0 auto;
+  margin: 0;
 }
 
 /* 80 mm customer receipt preview and browser print output */
