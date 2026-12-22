@@ -89,6 +89,16 @@ describe("store profile persistence", () => {
     );
   });
 
+  it("persists an enabled tax ID printing preference", async () => {
+    mocks.setDoc.mockResolvedValue(undefined);
+    await saveStoreProfile({ displayName: "Loja Central", taxId: "12345678901", printTaxIdOnReceipt: true });
+    expect(mocks.setDoc).toHaveBeenCalledWith(
+      "appSettings/storeProfile",
+      expect.objectContaining({ displayName: "Loja Central", taxId: "12345678901", printTaxIdOnReceipt: true }),
+      { merge: true },
+    );
+  });
+
   it("emits the canonical fallback when the subscribed document does not exist", () => {
     const onChange = vi.fn();
     const unsubscribe = subscribeToStoreProfile(onChange);
