@@ -52,6 +52,7 @@ describe("store profile persistence", () => {
 
     await expect(getStoreProfile()).resolves.toEqual({
       displayName: "Delícias do Porto",
+      printTaxIdOnReceipt: false,
     });
   });
 
@@ -68,6 +69,7 @@ describe("store profile persistence", () => {
       "appSettings/storeProfile",
       {
         displayName: "Loja Central",
+        printTaxIdOnReceipt: false,
         legalName: "delete-field",
         taxId: "delete-field",
         phone: "delete-field",
@@ -114,6 +116,7 @@ describe("store profile persistence", () => {
     expect(onChange).toHaveBeenCalledWith({
       displayName: "Loja Central",
       phone: "(22) 99999-0000",
+      printTaxIdOnReceipt: false,
     });
   });
 
