@@ -1,4 +1,4 @@
-import type { TagEntity } from "./tagTypes";
+import type { Tag, TagEntity } from "./tagTypes";
 
 export const entityLabels: Record<TagEntity, string> = {
   product: "Produto",
@@ -46,4 +46,15 @@ export function isProductStructuralGroup(group?: string) {
 }
 export function isProductVariationTag(tag: { entity: TagEntity; group?: string }) {
   return tag.entity === "product" && tag.group === PRODUCT_VARIATION_TAG_GROUP;
+}
+
+export function getProductVariationTagsForCategory(
+  tags: readonly Tag[],
+  categoryId?: string | null,
+) {
+  return tags.filter(
+    (tag) =>
+      isProductVariationTag(tag) &&
+      (tag.categoryId == null || tag.categoryId === categoryId),
+  );
 }
