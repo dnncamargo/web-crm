@@ -1,6 +1,6 @@
 import { Badge } from "../../../components/ui/Badge";
 import { Switch } from "../../../components/ui/Switch";
-import { entityLabels, tagEntityDescriptions } from "../tagConfig";
+import { PRODUCT_VARIATION_TAG_GROUP, entityLabels, tagEntityDescriptions } from "../tagConfig";
 import type { Tag, TagEntity } from "../tagTypes";
 
 interface TagListViewProps {
@@ -51,6 +51,11 @@ export function TagListView({
   onActiveChange,
 }: TagListViewProps) {
   const groupedTags = groupTagsByEntityAndGroup(tags);
+  const productCategoryLabelsById = Object.fromEntries(
+    tags
+      .filter((tag) => tag.entity === "product" && tag.group === "Categoria")
+      .map((tag) => [tag.id, tag.label]),
+  );
 
   return (
     <div className="entity-list-groups">
@@ -113,7 +118,10 @@ export function TagListView({
 
                               <span className="entity-subtitle">
                                 {entityLabels[tag.entity]} ·{" "}
-                                {tag.group || "Sem grupo"} · {tag.slug}
+                                {tag.group || "Sem grupo"}
+                                {tag.entity === "product" && tag.group === PRODUCT_VARIATION_TAG_GROUP && (
+                                  <> · {tag.categoryId === null ? "Todas as categorias" : tag.categoryId ? productCategoryLabelsById[tag.categoryId] || "Categoria não localizada" : "Categoria não definida"}</>
+                                )} · {tag.slug}
                               </span>
                             </div>
 
@@ -121,6 +129,9 @@ export function TagListView({
                               <Badge>{tag.active ? "Ativa" : "Inativa"}</Badge>
                               <Badge>{entityLabels[tag.entity]}</Badge>
                               {tag.group && <Badge>{tag.group}</Badge>}
+                              {tag.entity === "product" && tag.group === PRODUCT_VARIATION_TAG_GROUP && (
+                                <Badge>{tag.categoryId === null ? "Todas" : tag.categoryId ? productCategoryLabelsById[tag.categoryId] || "Categoria não localizada" : "Não classificada"}</Badge>
+                              )}
                             </div>
                           </button>
 
