@@ -175,6 +175,7 @@ export function createOrderReceiptPdf(
         y: cursorY,
         fontSize,
         bold: true,
+        italic: false,
         align: "left",
       });
 
@@ -186,6 +187,7 @@ export function createOrderReceiptPdf(
           y: cursorY,
           fontSize,
           bold: true,
+          italic: false,
           align: "right",
         });
       }
