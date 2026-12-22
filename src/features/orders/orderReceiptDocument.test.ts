@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { Product } from "../products/productTypes";
+import type { Tag } from "../tags/tagTypes";
 import { encodePrintJob } from "../printers/escposEncoder";
 import type { PrintJob, PrintJobRaster } from "../printers/printJobTypes";
 import type { Order } from "./orderTypes";
@@ -19,7 +20,11 @@ function checksum(bytes: Uint8Array) {
 }
 
 const products: Product[] = [
-  { id: "live", name: "Nome atual", active: true, tagIds: [] },
+  { id: "live", name: "Nome atual", active: true, tagIds: ["product-tag"] },
+];
+const tags: Tag[] = [
+  { id: "product-tag", label: "Congelado", slug: "congelado", entity: "product", active: true },
+  { id: "snapshot-tag", label: "Sem lactose", slug: "sem-lactose", entity: "product", active: true },
 ];
 
 const storeDisplayName = "Loja Teste";
@@ -82,6 +87,27 @@ describe("OrderReceiptDocument", () => {
     const document = createOrderReceiptDocument(createOrder(), products);
 
     expect(document.items.map((item) => item.name)).toEqual(["Nome atual", "Produto salvo"]);
+  });
+
+  it("prints the item tag snapshot on a separate line and preserves notes", () => {
+    const document = createOrderReceiptDocument(createOrder({ items: [{ id: "item-1", productId: "live", productName: "Nome antigo", quantity: 2, unit: "kg", unitPrice: 10, total: 20, tagIds: ["snapshot-tag"], notes: "Sem açúcar" }] }), products, { tags });
+    expect(document.items[0]).toMatchObject({ name: "Nome atual", tagLabels: ["Sem lactose"], notes: "Sem açúcar" });
+  });
+
+  it("falls back to product tag references only when the order item has no tag snapshot", () => {
+    const document = createOrderReceiptDocument(createOrder({ items: [{ id: "item-1", productId: "live", productName: "Nome antigo", quantity: 1, unitPrice: 10, total: 10 }] }), products, { tags });
+    expect(document.items[0].tagLabels).toEqual(["Congelado"]);
+  });
+
+  it("does not invent a label when no item or product tag reference exists", () => {
+    const document = createOrderReceiptDocument(createOrder({ items: [{ id: "item-1", productId: "missing", productName: "Produto salvo", quantity: 1, unitPrice: 5, total: 5, tagIds: [] }] }), products, { tags });
+    expect(document.items[0].tagLabels).toBeUndefined();
+  });
+
+  it("formats CPF and CNPJ only when printing is enabled", () => {
+    expect(createOrderReceiptDocument(createOrder(), products, { storeProfile: { taxId: "12345678901", printTaxIdOnReceipt: true } }).storeTaxId).toBe("CPF: 123.456.789-01");
+    expect(createOrderReceiptDocument(createOrder(), products, { storeProfile: { taxId: "12345678000199", printTaxIdOnReceipt: true } }).storeTaxId).toBe("CNPJ: 12.345.678/0001-99");
+    expect(createOrderReceiptDocument(createOrder(), products, { storeProfile: { taxId: "12345678000199", printTaxIdOnReceipt: false } }).storeTaxId).toBeUndefined();
   });
 
   it("derives generated credit from canonical cash and applied credit", () => {
