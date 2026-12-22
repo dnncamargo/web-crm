@@ -1416,6 +1416,7 @@
 }
 
 .receipt-item-meta,
+.receipt-item-variation,
 .receipt-item-tag,
 .receipt-item-notes {
   white-space: pre-wrap;
@@ -1423,7 +1424,8 @@
   word-break: break-word;
 }
 
-.receipt-item-tag { padding-left: 8px; }
+.receipt-item-tag { font-weight: 600; }
+.receipt-item-notes { font-style: italic; }
 .receipt-store-tax-id { font-weight: 700; }
 
 .receipt-item-meta {
@@ -1432,6 +1434,7 @@
 
 .receipt-item-notes {
   padding-left: 8px;
+  font-style: italic;
 }
 
 .receipt-summary {
