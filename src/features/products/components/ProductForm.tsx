@@ -7,6 +7,7 @@ import { parseCurrencyInput } from "../../../utils/money";
 import type { Tag } from "../../tags/tagTypes";
 import type { NewProductData, Product } from "../productTypes";
 import { getDefaultSalesUnitLabel } from "../../tags/salesUnitOptions";
+import { isProductVariationTag } from "../../tags/tagConfig";
 
 interface ProductFormProps {
   product?: Product;
@@ -32,6 +33,9 @@ export function ProductForm({ product, productCategories, productUnitOptions, pr
   const [active, setActive] = useState(product?.active ?? true);
   const [saving, setSaving] = useState(false);
   const [selectedTagIds, setSelectedTagIds] = useState<string[]>(product?.tagIds ?? []);
+
+  const variationTags = availableTags.filter(isProductVariationTag);
+  const classificationTags = availableTags.filter((tag) => !isProductVariationTag(tag));
 
   const selectedCategory = productCategories.find((category) => category.id === categoryId);
 
@@ -139,13 +143,36 @@ export function ProductForm({ product, productCategories, productUnitOptions, pr
         <section className="panel-column panel-column-scroll">
           <section className="panel-section">
             <div className="panel-section-title">
-              <span>Etiquetas</span>
-              <small>Rotulagem, alertas nutricionais, cuidados e marcações.</small>
+              <span>Variações do produto</span>
+              <small>Sabores, recheios e coberturas que diferenciam este produto sem criar outro cadastro.</small>
             </div>
 
-            {availableTags.length ? (
+            {variationTags.length ? (
               <div className="panel-chip-grid compact-chips">
-                {availableTags.map((tag) => {
+                {variationTags.map((tag) => {
+                  const selected = selectedTagIds.includes(tag.id);
+
+                  return (
+                    <button key={tag.id} type="button" className={selected ? "panel-chip selected" : "panel-chip"} aria-pressed={selected} onClick={() => toggleTag(tag.id)}>
+                      {tag.label}
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <p className="panel-muted">Nenhuma variação cadastrada. Crie etiquetas em Produto → Variações.</p>
+            )}
+          </section>
+
+          <section className="panel-section">
+            <div className="panel-section-title">
+              <span>Rotulagem e características</span>
+              <small>Avisos, restrições e cuidados, como Vegano, Congelado ou Sem lactose.</small>
+            </div>
+
+            {classificationTags.length ? (
+              <div className="panel-chip-grid compact-chips">
+                {classificationTags.map((tag) => {
                   const selected = selectedTagIds.includes(tag.id);
 
                   return (
@@ -156,7 +183,7 @@ export function ProductForm({ product, productCategories, productUnitOptions, pr
                 })}
               </div>
             ) : (
-              <p className="panel-muted">Nenhuma etiqueta adicional de produto cadastrada.</p>
+              <p className="panel-muted">Nenhuma etiqueta de rotulagem ou característica cadastrada.</p>
             )}
           </section>
 
