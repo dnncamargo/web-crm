@@ -12,6 +12,7 @@ export interface StoreProfile {
   displayName: string;
   legalName?: string;
   taxId?: string;
+  printTaxIdOnReceipt?: boolean;
   phone?: string;
   email?: string;
   address?: StoreProfileAddress;
@@ -19,6 +20,7 @@ export interface StoreProfile {
 
 export const DEFAULT_STORE_PROFILE: StoreProfile = {
   displayName: "Delícias do Porto",
+  printTaxIdOnReceipt: false,
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -60,6 +62,7 @@ export function normalizeStoreProfile(value: unknown): StoreProfile {
     displayName: normalizeOptionalString(data.displayName) ?? DEFAULT_STORE_PROFILE.displayName,
     legalName: normalizeOptionalString(data.legalName),
     taxId: normalizeOptionalString(data.taxId),
+    printTaxIdOnReceipt: data.printTaxIdOnReceipt === true,
     phone: normalizeOptionalString(data.phone),
     email: normalizeOptionalString(data.email),
     address: normalizeAddress(data.address),
@@ -77,6 +80,7 @@ export function normalizeStoreProfileForSave(profile: StoreProfile): StoreProfil
     displayName,
     legalName: normalizeOptionalString(profile.legalName),
     taxId: normalizeOptionalString(profile.taxId),
+    printTaxIdOnReceipt: profile.printTaxIdOnReceipt === true,
     phone: normalizeOptionalString(profile.phone),
     email: normalizeOptionalString(profile.email),
     address: normalizeAddress(profile.address),
