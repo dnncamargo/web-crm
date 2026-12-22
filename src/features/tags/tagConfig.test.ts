@@ -36,7 +36,8 @@ describe("product variation category filtering", () => {
     expect(getProductVariationTagsForCategory(tags, "salgados").map((tag) => tag.id)).toEqual(["savory", "all"]);
   });
 
-  it("does not show category-specific variations for products without a category", () => {
-    expect(getProductVariationTagsForCategory(tags, null).map((tag) => tag.id)).toEqual(["all"]);
+  it("shows no variation until a product category is selected", () => {
+    expect(getProductVariationTagsForCategory(tags, null)).toEqual([]);
+    expect(getProductVariationTagsForCategory(tags, "")).toEqual([]);
   });
 });
