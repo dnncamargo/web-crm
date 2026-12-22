@@ -20,7 +20,7 @@ export function TagForm({ tag, productCategories, onCancel, onSave }: TagFormPro
   const [label, setLabel] = useState(tag?.label ?? "");
   const [entity, setEntity] = useState<TagEntity>(tag?.entity ?? "product");
   const [group, setGroup] = useState(tag?.group || getDefaultTagGroup(tag?.entity ?? "product"));
-  const [categoryId, setCategoryId] = useState(tag ? (tag.categoryId === undefined ? UNASSIGNED_CATEGORY_VALUE : tag.categoryId ?? "") : "");
+  const [categoryId, setCategoryId] = useState(tag ? (tag.categoryId === undefined ? UNASSIGNED_CATEGORY_VALUE : tag.categoryId ?? "") : UNASSIGNED_CATEGORY_VALUE);
   const [active, setActive] = useState(tag?.active ?? true);
   const [saving, setSaving] = useState(false);
   const isProductVariation = entity === "product" && group === PRODUCT_VARIATION_TAG_GROUP;
@@ -93,6 +93,7 @@ export function TagForm({ tag, productCategories, onCancel, onSave }: TagFormPro
                     const nextGroup = event.target.value;
                     setGroup(nextGroup);
                     if (nextGroup !== PRODUCT_VARIATION_TAG_GROUP) setCategoryId("");
+                    else if (!categoryId) setCategoryId(UNASSIGNED_CATEGORY_VALUE);
                   }}>
                     {!getTagGroupOptions(entity).includes(group) && group && (
                       <option value={group}>{group}</option>
