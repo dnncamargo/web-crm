@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import type { Product } from "../../products/productTypes";
+import type { Tag } from "../../tags/tagTypes";
 import { createStaticPixPayload } from "../../pix/pixBrCode";
 import type { Order } from "../orderTypes";
 import { OrderReceipt } from "./OrderReceipt";
@@ -34,6 +35,22 @@ describe("OrderReceipt", () => {
 
     expect(markup).toContain('alt="Loja Central"');
     expect(markup).toContain('src="/brand/brand-mark-print.bmp"');
+  });
+
+  it("renders product labels and observations on separate lines with the optional store document", () => {
+    const itemOrder: Order = {
+      ...order,
+      items: [{ id: "item-1", productId: "product-1", productName: "Produto", quantity: 1, unitPrice: 10, total: 10, tagIds: ["tag-1"], notes: "Manter refrigerado" }],
+    };
+    const product: Product = { id: "product-1", name: "Produto", active: true, tagIds: ["tag-1"] };
+    const tag: Tag = { id: "tag-1", label: "Congelado", slug: "congelado", entity: "product", active: true };
+    const markup = renderToStaticMarkup(
+      <OrderReceipt order={itemOrder} products={[product]} tags={[tag]} storeProfile={{ displayName: "Loja", taxId: "12345678000199", printTaxIdOnReceipt: true }} storeDisplayName="Loja" />,
+    );
+
+    expect(markup).toContain("CNPJ: 12.345.678/0001-99");
+    expect(markup).toContain("Rótulo: Congelado");
+    expect(markup).toContain("Observação: Manter refrigerado");
   });
 
   it("keeps the default receipt free of Pix presentation", () => {
