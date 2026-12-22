@@ -11,14 +11,14 @@ interface OrderReceiptProps {
   order: Order;
   products: Product[];
   storeDisplayName: string;
-  tags: Tag[];
-  storeProfile: StoreProfile;
+  tags?: Tag[];
+  storeProfile?: StoreProfile;
   pixPayload?: string;
   pixAmount?: number;
 }
 
 export function OrderReceipt({ order, products, storeDisplayName, tags, storeProfile, pixPayload, pixAmount }: OrderReceiptProps) {
-  const document = createOrderReceiptDocument(order, products, { tags, storeProfile });
+  const document = createOrderReceiptDocument(order, products, { tags: tags ?? [], storeProfile });
 
   return (
     <article className="receipt-paper" aria-label="Prévia do recibo do pedido">
