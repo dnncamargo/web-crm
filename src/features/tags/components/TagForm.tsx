@@ -5,9 +5,9 @@ import { Button } from "../../../components/ui/Button";
 import { Switch } from "../../../components/ui/Switch";
 import type { NewTagData, Tag, TagEntity } from "../tagTypes";
 import { createSlug } from "../useTags";
+import { PRODUCT_VARIATION_TAG_GROUP, entityLabels, getDefaultTagGroup, getTagGroupOptions } from "../tagConfig";
 
 const UNASSIGNED_CATEGORY_VALUE = "__unassigned_category__";
-import { PRODUCT_VARIATION_TAG_GROUP, entityLabels, getDefaultTagGroup, getTagGroupOptions } from "../tagConfig";
 
 interface TagFormProps {
   tag?: Tag;
