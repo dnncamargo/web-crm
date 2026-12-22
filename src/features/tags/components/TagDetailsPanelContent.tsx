@@ -1,16 +1,17 @@
 import { Badge } from "../../../components/ui/Badge";
 import { Button } from "../../../components/ui/Button";
 import { Switch } from "../../../components/ui/Switch";
-import { entityLabels } from "../tagConfig";
+import { PRODUCT_VARIATION_TAG_GROUP, entityLabels } from "../tagConfig";
 import type { Tag } from "../tagTypes";
 
 interface TagDetailsPanelContentProps {
   tag: Tag;
+  categoryLabel?: string;
   onEdit: () => void;
   onSetActive: (checked: boolean) => Promise<void>;
 }
 
-export function TagDetailsPanelContent({ tag, onEdit, onSetActive }: TagDetailsPanelContentProps) {
+export function TagDetailsPanelContent({ tag, categoryLabel, onEdit, onSetActive }: TagDetailsPanelContentProps) {
   return (
     <div className="panel-view">
       <div className="panel-columns panel-columns-1">
@@ -34,6 +35,11 @@ export function TagDetailsPanelContent({ tag, onEdit, onSetActive }: TagDetailsP
               <span>
                 Grupo: <strong>{tag.group || "Sem grupo"}</strong>
               </span>
+              {tag.entity === "product" && tag.group === PRODUCT_VARIATION_TAG_GROUP && (
+                <span>
+                  Categoria: <strong>{tag.categoryId ? categoryLabel || "Categoria não localizada" : "Todas as categorias"}</strong>
+                </span>
+              )}
               <span className="summary-full">
                 Status: <strong>{tag.active ? "Ativa" : "Inativa"}</strong>
               </span>
