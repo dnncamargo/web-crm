@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from "react";
-import { flushSync } from "react-dom";
 import { Link, useNavigate, useParams } from "react-router-dom";
 
 import { APP_ROUTES, getDiagnosticRoute } from "../../appRoutes";
@@ -97,7 +96,6 @@ export function OrderReceiptPage() {
     printToPrinter,
   } = usePrinters();
   const [thermalPrintBusy, setThermalPrintBusy] = useState(false);
-  const [isPdfExport, setIsPdfExport] = useState(false);
   const [thermalPrintError, setThermalPrintError] = useState("");
   const [initialPendingPrintAttempt] = useState(() => {
     const attempt = loadFreshOrderPrintAttempt();
@@ -205,12 +203,6 @@ export function OrderReceiptPage() {
       });
     }
   }, [pixPayload]);
-
-  useEffect(() => {
-    const resetPdfMode = () => setIsPdfExport(false);
-    window.addEventListener("afterprint", resetPdfMode);
-    return () => window.removeEventListener("afterprint", resetPdfMode);
-  }, []);
 
   useEffect(() => {
     return subscribeToStoreProfile(
@@ -478,7 +470,6 @@ export function OrderReceiptPage() {
   }, []);
 
   function handleSavePdf() {
-    flushSync(() => setIsPdfExport(true));
     window.print();
   }
 
@@ -631,7 +622,7 @@ export function OrderReceiptPage() {
     : "disabled";
 
   return (
-    <main className={`receipt-page${isPdfExport ? " receipt-page-pdf" : ""}`}>
+    <main className="receipt-page">
       {order && (
         <div className="receipt-toolbar" aria-label="Ações do recibo">
           <div className="receipt-toolbar-actions">
