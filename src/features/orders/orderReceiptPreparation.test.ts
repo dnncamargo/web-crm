@@ -25,6 +25,7 @@ const order: Order = {
   tagIds: [],
 };
 const products: Product[] = [];
+const tags = [];
 const storeProfile: StoreProfile = { displayName: "Loja" };
 const printer: PrinterConfiguration = {
   id: "printer-1",
@@ -43,6 +44,7 @@ function createPrepared(overrides: Partial<PreparedReceiptIdentity> = {}): Prepa
   return {
     order,
     products,
+    tags,
     storeProfile,
     printer,
     includePix: false,
@@ -60,7 +62,7 @@ describe("prepared receipt freshness", () => {
   });
 
   it("accepts the unchanged no-Pix preparation", () => {
-    expect(isPreparedReceiptCurrent(createPrepared(), order, products, storeProfile, printer, false, null, null)).toBe(true);
+    expect(isPreparedReceiptCurrent(createPrepared(), order, products, tags, storeProfile, printer, false, null, null)).toBe(true);
   });
 
   it.each([
@@ -68,20 +70,20 @@ describe("prepared receipt freshness", () => {
     [true, "payload-pix", null],
     [true, "payload-pix", pixQr],
   ] as const)("rejects a preparation after Pix identity changes", (includePix, payload, raster) => {
-    expect(isPreparedReceiptCurrent(createPrepared(), order, products, storeProfile, printer, includePix, payload, raster)).toBe(false);
+    expect(isPreparedReceiptCurrent(createPrepared(), order, products, tags, storeProfile, printer, includePix, payload, raster)).toBe(false);
   });
 
   it("accepts the newly prepared Pix receipt identity", () => {
     const payload = "payload-pix";
     const prepared = createPrepared({ includePix: true, pixPayload: payload, pixQr });
 
-    expect(isPreparedReceiptCurrent(prepared, order, products, storeProfile, printer, true, payload, pixQr)).toBe(true);
+    expect(isPreparedReceiptCurrent(prepared, order, products, tags, storeProfile, printer, true, payload, pixQr)).toBe(true);
   });
 
   it("rejects a different raster even when the payload is unchanged", () => {
     const nextRaster: PrintJobRaster = { widthDots: 8, heightDots: 1, data: new Uint8Array([0x40]) };
     const prepared = createPrepared({ includePix: true, pixPayload: "payload-pix", pixQr });
 
-    expect(isPreparedReceiptCurrent(prepared, order, products, storeProfile, printer, true, "payload-pix", nextRaster)).toBe(false);
+    expect(isPreparedReceiptCurrent(prepared, order, products, tags, storeProfile, printer, true, "payload-pix", nextRaster)).toBe(false);
   });
 });
