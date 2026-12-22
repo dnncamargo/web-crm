@@ -7,7 +7,7 @@ import { parseCurrencyInput } from "../../../utils/money";
 import type { Tag } from "../../tags/tagTypes";
 import type { NewProductData, Product } from "../productTypes";
 import { getDefaultSalesUnitLabel } from "../../tags/salesUnitOptions";
-import { isProductVariationTag } from "../../tags/tagConfig";
+import { getProductVariationTagsForCategory, isProductVariationTag } from "../../tags/tagConfig";
 
 interface ProductFormProps {
   product?: Product;
@@ -34,7 +34,7 @@ export function ProductForm({ product, productCategories, productUnitOptions, pr
   const [saving, setSaving] = useState(false);
   const [selectedTagIds, setSelectedTagIds] = useState<string[]>(product?.tagIds ?? []);
 
-  const variationTags = availableTags.filter(isProductVariationTag);
+  const variationTags = getProductVariationTagsForCategory(availableTags, categoryId);
   const classificationTags = availableTags.filter((tag) => !isProductVariationTag(tag));
 
   const selectedCategory = productCategories.find((category) => category.id === categoryId);
