@@ -46,6 +46,11 @@ export function ProductsPage() {
     getTagsByEntityAndGroup("product", "Unidade de venda"),
   );
 
+  const tagLabelsById = useMemo<Record<string, string>>(
+    () => Object.fromEntries(tags.map((tag) => [tag.id, tag.label])),
+    [tags]
+  );
+
   const tagsById = useMemo<Record<string, Tag>>(
     () => Object.fromEntries(tags.map((tag) => [tag.id, tag])),
     [tags]
@@ -161,7 +166,7 @@ export function ProductsPage() {
 
       <ProductListView
         products={filteredProducts}
-        tagsById={tagsById}
+        tagLabelsById={tagLabelsById}
         onRequestViewProduct={openViewProduct}
       />
 
