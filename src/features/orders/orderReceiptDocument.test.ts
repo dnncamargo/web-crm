@@ -104,6 +104,20 @@ describe("OrderReceiptDocument", () => {
     expect(document.items[0].tagLabels).toBeUndefined();
   });
 
+  it("includes label, observation and enabled tax document in the ESC/POS job", () => {
+    const document = createOrderReceiptDocument(createOrder({ items: [{
+      id: "item-1", productId: "live", productName: "Nome antigo", quantity: 1, unitPrice: 10, total: 10, notes: "Manter refrigerado",
+    }] }), products, {
+      tags,
+      storeProfile: { taxId: "12345678000199", printTaxIdOnReceipt: true },
+    });
+    const job = createOrderReceiptPrintJob(document, { columns: 48, brandName: storeDisplayName });
+    const text = job.commands.filter((command) => command.type === "text").map((command) => command.text).join("\n");
+    expect(text).toContain("CNPJ: 12.345.678/0001-99");
+    expect(text).toContain("Rótulo: Congelado");
+    expect(text).toContain("Observação: Manter refrigerado");
+  });
+
   it("wraps long label and observation text in thermal print columns", () => {
     const longLabel = "Produto artesanal com informação complementar extensa para quebra de linha";
     const document = createOrderReceiptDocument(createOrder({ items: [{
