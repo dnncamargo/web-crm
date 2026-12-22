@@ -157,6 +157,9 @@ function appendCommand(target: number[], command: PrintJobCommand, columns: numb
     case "bold":
       appendBytes(target, [0x1b, 0x45, command.enabled ? 1 : 0]);
       return;
+    case "italic":
+      appendBytes(target, [0x1b, command.enabled ? 0x34 : 0x35]);
+      return;
     case "keyValue":
       if (command.labelBold || command.valueBold) {
         appendStyledKeyValue(
