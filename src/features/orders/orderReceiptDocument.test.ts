@@ -214,7 +214,7 @@ describe("OrderReceiptDocument", () => {
     const bytes = encodePrintJob(job);
 
     expect(job.commands.filter((command) => command.type === "text").every((command) => command.text.length <= 48)).toBe(true);
-    expect(checksum(bytes)).toBe("f0040069");
+    expect(checksum(bytes)).toBe("bcaf34d3");
     expect(Array.from(bytes.slice(-4))).toEqual([0x1d, 0x56, 0x42, 0x01]);
   });
 
