@@ -637,9 +637,6 @@ export function OrderReceiptPage() {
             <Button type="button" variant="secondary" onClick={() => navigate("/pedidos")}>
               Voltar
             </Button>
-            <Button type="button" variant="secondary" onClick={() => setIsPdfExport(true)}>
-              Salvar PDF
-            </Button>
             {printActionMode === "wake" && wakeIntent ? (
               <a className="button button-primary" href={wakeIntent.intentUrl} onClick={handleWakePrint}>
                 {thermalPrintBusy ? ORDER_RECEIPT_PRINT_BUSY_LABEL : ORDER_RECEIPT_PRINT_LABEL}
@@ -653,6 +650,9 @@ export function OrderReceiptPage() {
                 {thermalPrintBusy ? ORDER_RECEIPT_PRINT_BUSY_LABEL : ORDER_RECEIPT_PRINT_LABEL}
               </Button>
             )}
+            <Button type="button" variant="secondary" onClick={() => setIsPdfExport(true)} disabled={loading || Boolean(tagsError) || !storeProfile}>
+              Salvar PDF
+            </Button>
           </div>
           {pixEligible && (
             <div className="receipt-pix-option">
