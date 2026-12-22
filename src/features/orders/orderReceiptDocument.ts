@@ -1,6 +1,7 @@
 import { formatCurrencyBR } from "../../utils/money";
 import type { Product } from "../products/productTypes";
 import type { Tag } from "../tags/tagTypes";
+import { isProductVariationTag } from "../tags/tagConfig";
 import type { StoreProfile } from "../store-profile/storeProfileTypes";
 import type { Order } from "./orderTypes";
 import {
@@ -35,6 +36,7 @@ export interface OrderReceiptDocument {
     name: string;
     total: string;
     details: string;
+    variationLabels?: string[];
     tagLabels?: string[];
     notes?: string;
   }>;
@@ -74,7 +76,7 @@ export function createOrderReceiptDocument(
   products: Product[],
   options: OrderReceiptDocumentOptions = {},
 ): OrderReceiptDocument {
-  const tagsById = new Map((options.tags ?? []).map((tag) => [tag.id, tag.label]));
+  const tagsById = new Map((options.tags ?? []).map((tag) => [tag.id, tag]));
   const balanceInfo = getOrderBalanceInfo(order);
   const creditApplied = order.creditApplied ?? 0;
   const creditGenerated = getOrderGeneratedCreditAmount(order);
@@ -107,12 +109,15 @@ export function createOrderReceiptDocument(
     items: order.items.map((item) => {
       const product = products.find((candidate) => candidate.id === item.productId);
       const tagIds = item.tagIds ?? product?.tagIds ?? [];
-      const tagLabels = tagIds.map((tagId) => tagsById.get(tagId)).filter((label): label is string => Boolean(label));
+      const resolvedTags = tagIds.map((tagId) => tagsById.get(tagId)).filter((tag): tag is Tag => Boolean(tag));
+      const variationLabels = resolvedTags.filter(isProductVariationTag).map((tag) => tag.label);
+      const tagLabels = resolvedTags.filter((tag) => !isProductVariationTag(tag)).map((tag) => tag.label);
       return {
         id: item.id,
         name: getOrderItemProductName(item, products),
         total: formatCurrencyBR(item.total),
         details: `${item.quantity}${item.unit ? ` ${item.unit}` : ""} × ${formatCurrencyBR(item.unitPrice)}`,
+        ...(variationLabels.length ? { variationLabels } : {}),
         ...(tagLabels.length ? { tagLabels } : {}),
         ...(item.notes?.trim() ? { notes: item.notes } : {}),
       };
