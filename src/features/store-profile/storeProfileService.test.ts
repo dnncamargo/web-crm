@@ -52,6 +52,7 @@ describe("store profile persistence", () => {
 
     await expect(getStoreProfile()).resolves.toEqual({
       displayName: "Delícias do Porto",
+      printTaxIdOnReceipt: false,
     });
   });
 
@@ -68,6 +69,7 @@ describe("store profile persistence", () => {
       "appSettings/storeProfile",
       {
         displayName: "Loja Central",
+        printTaxIdOnReceipt: false,
         legalName: "delete-field",
         taxId: "delete-field",
         phone: "delete-field",
@@ -87,6 +89,21 @@ describe("store profile persistence", () => {
     );
   });
 
+  it("loads the persisted enabled tax ID printing preference", async () => {
+    mocks.getDoc.mockResolvedValue({ exists: () => true, data: () => ({ displayName: "Loja Central", taxId: "12345678901", printTaxIdOnReceipt: true }) });
+    await expect(getStoreProfile()).resolves.toMatchObject({ displayName: "Loja Central", taxId: "12345678901", printTaxIdOnReceipt: true });
+  });
+
+  it("persists an enabled tax ID printing preference", async () => {
+    mocks.setDoc.mockResolvedValue(undefined);
+    await saveStoreProfile({ displayName: "Loja Central", taxId: "12345678901", printTaxIdOnReceipt: true });
+    expect(mocks.setDoc).toHaveBeenCalledWith(
+      "appSettings/storeProfile",
+      expect.objectContaining({ displayName: "Loja Central", taxId: "12345678901", printTaxIdOnReceipt: true }),
+      { merge: true },
+    );
+  });
+
   it("emits the canonical fallback when the subscribed document does not exist", () => {
     const onChange = vi.fn();
     const unsubscribe = subscribeToStoreProfile(onChange);
@@ -94,7 +111,7 @@ describe("store profile persistence", () => {
 
     snapshotCallback?.({ exists: () => false });
 
-    expect(onChange).toHaveBeenCalledWith({ displayName: "Delícias do Porto" });
+    expect(onChange).toHaveBeenCalledWith({ displayName: "Delícias do Porto", printTaxIdOnReceipt: false });
     expect(unsubscribe).toBe(mocks.unsubscribe);
   });
 
@@ -114,6 +131,7 @@ describe("store profile persistence", () => {
     expect(onChange).toHaveBeenCalledWith({
       displayName: "Loja Central",
       phone: "(22) 99999-0000",
+      printTaxIdOnReceipt: false,
     });
   });
 

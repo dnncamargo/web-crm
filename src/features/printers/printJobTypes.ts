@@ -10,6 +10,7 @@ export type PrintJobCommand =
   | { type: "text"; text: string }
   | { type: "alignment"; alignment: PrintJobAlignment }
   | { type: "bold"; enabled: boolean }
+  | { type: "italic"; enabled: boolean }
   | {
       type: "keyValue";
       label: string;

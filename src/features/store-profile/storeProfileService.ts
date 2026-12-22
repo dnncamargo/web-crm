@@ -45,6 +45,7 @@ function createAddressPayload(address?: StoreProfileAddress) {
 function createPersistencePayload(profile: StoreProfile) {
   return {
     displayName: profile.displayName,
+    printTaxIdOnReceipt: profile.printTaxIdOnReceipt === true,
     ...createOptionalFieldPayload(profile),
     address: profile.address ? createAddressPayload(profile.address) : deleteField(),
     updatedAt: serverTimestamp(),

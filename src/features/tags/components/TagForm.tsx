@@ -5,20 +5,26 @@ import { Button } from "../../../components/ui/Button";
 import { Switch } from "../../../components/ui/Switch";
 import type { NewTagData, Tag, TagEntity } from "../tagTypes";
 import { createSlug } from "../useTags";
-import { entityLabels, getDefaultTagGroup, getTagGroupOptions } from "../tagConfig";
+import { PRODUCT_VARIATION_TAG_GROUP, entityLabels, getDefaultTagGroup, getTagGroupOptions } from "../tagConfig";
+
+const UNASSIGNED_CATEGORY_VALUE = "__unassigned_category__";
 
 interface TagFormProps {
   tag?: Tag;
+  productCategories: Tag[];
   onCancel: () => void;
   onSave: (data: NewTagData) => Promise<void>;
 }
 
-export function TagForm({ tag, onCancel, onSave }: TagFormProps) {
+export function TagForm({ tag, productCategories, onCancel, onSave }: TagFormProps) {
   const [label, setLabel] = useState(tag?.label ?? "");
   const [entity, setEntity] = useState<TagEntity>(tag?.entity ?? "product");
   const [group, setGroup] = useState(tag?.group || getDefaultTagGroup(tag?.entity ?? "product"));
+  const [categoryId, setCategoryId] = useState(tag ? (tag.categoryId === undefined ? UNASSIGNED_CATEGORY_VALUE : tag.categoryId ?? "") : UNASSIGNED_CATEGORY_VALUE);
   const [active, setActive] = useState(tag?.active ?? true);
   const [saving, setSaving] = useState(false);
+  const isProductVariation = entity === "product" && group === PRODUCT_VARIATION_TAG_GROUP;
+  const selectableProductCategories = productCategories.filter((category) => category.active || category.id === categoryId);
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -26,7 +32,7 @@ export function TagForm({ tag, onCancel, onSave }: TagFormProps) {
     const trimmedLabel = label.trim();
     const finalGroup = group.trim();
 
-    if (!trimmedLabel) {
+    if (!trimmedLabel || (isProductVariation && categoryId === UNASSIGNED_CATEGORY_VALUE)) {
       return;
     }
 
@@ -37,6 +43,7 @@ export function TagForm({ tag, onCancel, onSave }: TagFormProps) {
       slug: createSlug(trimmedLabel),
       entity,
       group: finalGroup || undefined,
+      categoryId: isProductVariation ? (categoryId === "" ? null : categoryId) : undefined,
       active,
     });
 
@@ -69,6 +76,7 @@ export function TagForm({ tag, onCancel, onSave }: TagFormProps) {
                       const nextEntity = event.target.value as TagEntity;
                       setEntity(nextEntity);
                       setGroup(getDefaultTagGroup(nextEntity));
+                      setCategoryId("");
                     }}
                   >
                     {Object.entries(entityLabels).map(([value, text]) => (
@@ -81,7 +89,12 @@ export function TagForm({ tag, onCancel, onSave }: TagFormProps) {
 
                 <label>
                   Grupo
-                  <select value={group} onChange={(event) => setGroup(event.target.value)}>
+                  <select value={group} onChange={(event) => {
+                    const nextGroup = event.target.value;
+                    setGroup(nextGroup);
+                    if (nextGroup !== PRODUCT_VARIATION_TAG_GROUP) setCategoryId("");
+                    else if (!categoryId) setCategoryId(UNASSIGNED_CATEGORY_VALUE);
+                  }}>
                     {!getTagGroupOptions(entity).includes(group) && group && (
                       <option value={group}>{group}</option>
                     )}
@@ -93,6 +106,23 @@ export function TagForm({ tag, onCancel, onSave }: TagFormProps) {
                     ))}
                   </select>
                 </label>
+
+                {isProductVariation && (
+                  <label>
+                    Categoria da variação
+                    <select value={categoryId} onChange={(event) => setCategoryId(event.target.value)}>
+                      {categoryId === UNASSIGNED_CATEGORY_VALUE && <option value={UNASSIGNED_CATEGORY_VALUE} disabled>Selecione uma categoria</option>}
+                      <option value="">Todas as categorias</option>
+                      {tag?.categoryId && !selectableProductCategories.some((category) => category.id === tag.categoryId) && (
+                        <option value={tag.categoryId}>Categoria não localizada</option>
+                      )}
+                      {selectableProductCategories.map((category) => (
+                        <option key={category.id} value={category.id}>{category.label}</option>
+                      ))}
+                    </select>
+                    <small className="panel-muted">A variação será oferecida apenas para produtos desta categoria. Use “Todas as categorias” para disponibilizá-la em qualquer produto.</small>
+                  </label>
+                )}
               </div>
             </section>
 
@@ -122,7 +152,7 @@ export function TagForm({ tag, onCancel, onSave }: TagFormProps) {
         </div>
 
         <div className="panel-actions">
-          <Button type="submit" disabled={saving || !label.trim()}>
+          <Button type="submit" disabled={saving || !label.trim() || (isProductVariation && categoryId === UNASSIGNED_CATEGORY_VALUE)}>
             {saving ? "Salvando..." : "Salvar etiqueta"}
           </Button>
         </div>

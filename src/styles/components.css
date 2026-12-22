@@ -1223,6 +1223,30 @@
   grid-column: 1 / -1;
 }
 
+/* Store profile controls */
+.panel-field-group label.panel-checkbox {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 32px;
+}
+
+.panel-checkbox input[type="checkbox"] {
+  box-sizing: border-box;
+  width: 16px;
+  min-width: 16px;
+  max-width: 16px;
+  height: 16px;
+  min-height: 16px;
+  padding: 0;
+  flex: 0 0 16px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
 /* 80 mm customer receipt preview and browser print output */
 .receipt-page {
   min-height: 100vh;
@@ -1321,6 +1345,7 @@
 .receipt-section h2,
 .receipt-section p,
 .receipt-item h3,
+.receipt-item-variation,
 .receipt-item-meta,
 .receipt-item-notes,
 .receipt-settled {
@@ -1334,6 +1359,7 @@
 
 .receipt-header p,
 .receipt-item-meta,
+.receipt-item-tag,
 .receipt-item-notes,
 .receipt-address p {
   font-size: 0.78rem;
@@ -1403,9 +1429,17 @@
 }
 
 .receipt-item-meta,
+.receipt-item-variation,
+.receipt-item-tag,
 .receipt-item-notes {
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
+
+.receipt-item-tag { font-weight: 600; }
+.receipt-item-notes { font-style: italic; }
+.receipt-store-tax-id { font-weight: 700; }
 
 .receipt-item-meta {
   color: #000;
@@ -1413,6 +1447,7 @@
 
 .receipt-item-notes {
   padding-left: 8px;
+  font-style: italic;
 }
 
 .receipt-summary {

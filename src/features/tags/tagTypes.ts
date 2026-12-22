@@ -8,6 +8,7 @@ export interface Tag {
 
   entity: TagEntity;
   group?: string;
+  categoryId?: string | null;
 
   active: boolean;
 
@@ -20,6 +21,7 @@ export interface NewTagData {
   slug: string;
   entity: TagEntity;
   group?: string;
+  categoryId?: string | null;
   active: boolean;
 }
 

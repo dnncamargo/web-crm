@@ -50,6 +50,7 @@ export function createOrderReceiptPrintJob(
   }
 
   addBoldWrappedText(commands, document.title, options.columns);
+  if (document.storeTaxId) addWrappedText(commands, document.storeTaxId, options.columns);
   addWrappedText(commands, `Entrega: ${document.deliveryDateTime}`, options.columns);
 
   commands.push({ type: "alignment", alignment: "left" });
@@ -70,9 +71,16 @@ export function createOrderReceiptPrintJob(
   for (const item of document.items) {
     addKeyValue(commands, item.name, item.total, { valueBold: item.total.startsWith("R$") });
     addWrappedText(commands, item.details, options.columns);
-
+    for (const variation of item.variationLabels ?? []) {
+      addWrappedText(commands, variation, options.columns);
+    }
+    if (item.tagLabels?.length) {
+      addWrappedText(commands, item.tagLabels.map((label) => `#${label}`).join(" "), options.columns);
+    }
     if (item.notes) {
-      addWrappedText(commands, `Observação: ${item.notes}`, options.columns);
+      commands.push({ type: "italic", enabled: true });
+      addWrappedText(commands, item.notes, options.columns);
+      commands.push({ type: "italic", enabled: false });
     }
   }
 

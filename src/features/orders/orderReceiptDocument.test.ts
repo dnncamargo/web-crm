@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { Product } from "../products/productTypes";
+import type { Tag } from "../tags/tagTypes";
 import { encodePrintJob } from "../printers/escposEncoder";
 import type { PrintJob, PrintJobRaster } from "../printers/printJobTypes";
 import type { Order } from "./orderTypes";
@@ -19,7 +20,13 @@ function checksum(bytes: Uint8Array) {
 }
 
 const products: Product[] = [
-  { id: "live", name: "Nome atual", active: true, tagIds: [] },
+  { id: "live", name: "Nome atual", active: true, tagIds: ["product-tag", "variation-maracuja"] },
+];
+const tags: Tag[] = [
+  { id: "product-tag", label: "Congelado", slug: "congelado", entity: "product", group: "Rotulagem", active: true },
+  { id: "snapshot-tag", label: "Sem lactose", slug: "sem-lactose", entity: "product", group: "Rotulagem", active: true },
+  { id: "variation-maracuja", label: "Maracujá", slug: "maracuja", entity: "product", group: "Variações", active: true },
+  { id: "variation-coco", label: "Coco", slug: "coco", entity: "product", group: "Variações", active: true },
 ];
 
 const storeDisplayName = "Loja Teste";
@@ -84,6 +91,68 @@ describe("OrderReceiptDocument", () => {
     expect(document.items.map((item) => item.name)).toEqual(["Nome atual", "Produto salvo"]);
   });
 
+  it("separates item variations from rotulagem and keeps notes after both", () => {
+    const document = createOrderReceiptDocument(createOrder({ items: [{ id: "item-1", productId: "live", productName: "Nome antigo", quantity: 2, unit: "kg", unitPrice: 10, total: 20, tagIds: ["variation-maracuja", "variation-coco", "snapshot-tag"], notes: "Em formas de acetato" }] }), products, { tags });
+    expect(document.items[0]).toMatchObject({
+      name: "Nome atual",
+      variationLabels: ["Maracujá", "Coco"],
+      tagLabels: ["Sem lactose"],
+      notes: "Em formas de acetato",
+    });
+  });
+
+  it("falls back to product tag references only when the order item has no tag snapshot", () => {
+    const document = createOrderReceiptDocument(createOrder({ items: [{ id: "item-1", productId: "live", productName: "Nome antigo", quantity: 1, unitPrice: 10, total: 10 }] }), products, { tags });
+    expect(document.items[0].variationLabels).toEqual(["Maracujá"]);
+    expect(document.items[0].tagLabels).toEqual(["Congelado"]);
+  });
+
+  it("does not invent a label when no item or product tag reference exists", () => {
+    const document = createOrderReceiptDocument(createOrder({ items: [{ id: "item-1", productId: "missing", productName: "Produto salvo", quantity: 1, unitPrice: 5, total: 5, tagIds: [] }] }), products, { tags });
+    expect(document.items[0].tagLabels).toBeUndefined();
+  });
+
+  it("includes label, observation and enabled tax document in the ESC/POS job", () => {
+    const document = createOrderReceiptDocument(createOrder({ items: [{
+      id: "item-1", productId: "live", productName: "Nome antigo", quantity: 1, unitPrice: 10, total: 10, notes: "Manter refrigerado",
+    }] }), products, {
+      tags,
+      storeProfile: { taxId: "12345678000199", printTaxIdOnReceipt: true },
+    });
+    const job = createOrderReceiptPrintJob(document, { columns: 48, brandName: storeDisplayName });
+    const text = job.commands.filter((command) => command.type === "text").map((command) => command.text).join("\n");
+    expect(text).toContain("CNPJ: 12.345.678/0001-99");
+    expect(text).toContain("#Congelado");
+    expect(text).toContain("Maracujá");
+    expect(text).not.toContain("Rótulo:");
+    expect(text).not.toContain("Observação:");
+    expect(text).toContain("Manter refrigerado");
+    expect(job.commands).toContainEqual({ type: "italic", enabled: true });
+    expect(job.commands).toContainEqual({ type: "italic", enabled: false });
+  });
+
+  it("wraps long label and observation text in thermal print columns", () => {
+    const longLabel = "Produto artesanal com informação complementar extensa para quebra de linha";
+    const document = createOrderReceiptDocument(createOrder({ items: [{
+      id: "item-1", productId: "live", productName: "Nome antigo", quantity: 1, unitPrice: 10, total: 10,
+      notes: "Observação bastante extensa que também precisa quebrar corretamente na largura disponível do cupom térmico",
+    }] }), products, { tags: [{ ...tags[0], label: longLabel }] });
+    const job = createOrderReceiptPrintJob(document, { columns: 32, brandName: storeDisplayName });
+    const textLines = job.commands.filter((command) => command.type === "text");
+    expect(textLines.some((command) => command.text.includes("Produto artesanal"))).toBe(true);
+    expect(textLines.some((command) => command.text.startsWith("Rótulo:"))).toBe(false);
+    expect(textLines.some((command) => command.text.startsWith("Observação:"))).toBe(false);
+    expect(textLines.some((command) => command.text.startsWith("Observação bastante extensa"))).toBe(true);
+    expect(textLines.every((command) => command.text.length <= 32)).toBe(true);
+  });
+
+  it("formats CPF and CNPJ only when printing is enabled", () => {
+    expect(createOrderReceiptDocument(createOrder(), products, { storeProfile: { taxId: "12345678901", printTaxIdOnReceipt: true } }).storeTaxId).toBe("CPF: 123.456.789-01");
+    expect(createOrderReceiptDocument(createOrder(), products, { storeProfile: { taxId: "12345678000199", printTaxIdOnReceipt: true } }).storeTaxId).toBe("CNPJ: 12.345.678/0001-99");
+    expect(createOrderReceiptDocument(createOrder(), products, { storeProfile: { taxId: "12345678000199", printTaxIdOnReceipt: false } }).storeTaxId).toBeUndefined();
+    expect(createOrderReceiptDocument(createOrder(), products, { storeProfile: { printTaxIdOnReceipt: true } }).storeTaxId).toBeUndefined();
+  });
+
   it("derives generated credit from canonical cash and applied credit", () => {
     const document = createOrderReceiptDocument(createOrder({
       amountPaid: 10,
@@ -145,7 +214,7 @@ describe("OrderReceiptDocument", () => {
     const bytes = encodePrintJob(job);
 
     expect(job.commands.filter((command) => command.type === "text").every((command) => command.text.length <= 48)).toBe(true);
-    expect(checksum(bytes)).toBe("f0040069");
+    expect(checksum(bytes)).toBe("bcaf34d3");
     expect(Array.from(bytes.slice(-4))).toEqual([0x1d, 0x56, 0x42, 0x01]);
   });
 

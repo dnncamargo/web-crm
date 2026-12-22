@@ -6,6 +6,7 @@ import { Card } from "../../components/ui/Card";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { SlidePanel } from "../../components/ui/SlidePanel";
 import { isProductStructuralGroup } from "../tags/tagConfig";
+import type { Tag } from "../tags/tagTypes";
 import { useTags } from "../tags/useTags";
 import { getActiveSalesUnitLabels } from "../tags/salesUnitOptions";
 import { ProductDetailsPanelContent } from "./components/ProductDetailsPanelContent";
@@ -32,7 +33,7 @@ export function ProductsPage() {
     editProduct,
   } = useProducts();
 
-  const { activeTags, getTagsByEntityAndGroup, loadingTags } = useTags();
+  const { tags, activeTags, getTagsByEntityAndGroup, loadingTags } = useTags();
 
   const [panel, setPanel] = useState<ProductPanelState>(null);
   const [stackedEditProduct, setStackedEditProduct] =
@@ -45,9 +46,14 @@ export function ProductsPage() {
     getTagsByEntityAndGroup("product", "Unidade de venda"),
   );
 
-  const tagLabelsById = useMemo(
-    () => Object.fromEntries(activeTags.map((tag) => [tag.id, tag.label])),
-    [activeTags]
+  const tagLabelsById = useMemo<Record<string, string>>(
+    () => Object.fromEntries(tags.map((tag) => [tag.id, tag.label])),
+    [tags]
+  );
+
+  const tagsById = useMemo<Record<string, Tag>>(
+    () => Object.fromEntries(tags.map((tag) => [tag.id, tag])),
+    [tags]
   );
 
   const productAvailableTags = useMemo(
@@ -182,7 +188,7 @@ export function ProductsPage() {
         {panel?.type === "view-product" && (
           <ProductDetailsPanelContent
             product={panel.product}
-            tagLabelsById={tagLabelsById}
+            tagsById={tagsById}
             onEdit={() => openStackedEditProduct(panel.product)}
           />
         )}

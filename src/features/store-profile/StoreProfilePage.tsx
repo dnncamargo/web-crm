@@ -13,6 +13,7 @@ interface StoreProfileFormState {
   displayName: string;
   legalName: string;
   taxId: string;
+  printTaxIdOnReceipt: boolean;
   phone: string;
   email: string;
   address: Required<StoreProfileAddress>;
@@ -32,6 +33,7 @@ const DEFAULT_FORM_STATE: StoreProfileFormState = {
   displayName: DEFAULT_STORE_PROFILE.displayName,
   legalName: "",
   taxId: "",
+  printTaxIdOnReceipt: false,
   phone: "",
   email: "",
   address: EMPTY_ADDRESS,
@@ -42,6 +44,7 @@ function toFormState(profile: StoreProfile): StoreProfileFormState {
     displayName: profile.displayName,
     legalName: profile.legalName ?? "",
     taxId: profile.taxId ?? "",
+    printTaxIdOnReceipt: profile.printTaxIdOnReceipt === true,
     phone: profile.phone ?? "",
     email: profile.email ?? "",
     address: {
@@ -94,7 +97,7 @@ export function StoreProfilePage() {
     };
   }, []);
 
-  function updateField(field: keyof Omit<StoreProfileFormState, "address">, value: string) {
+  function updateField(field: Exclude<keyof StoreProfileFormState, "address" | "printTaxIdOnReceipt">, value: string) {
     setForm((current) => ({ ...current, [field]: value }));
     setSuccessMessage("");
   }
@@ -230,6 +233,14 @@ export function StoreProfilePage() {
                         value={form.taxId}
                         onChange={(event) => updateField("taxId", event.target.value)}
                         placeholder="CPF ou CNPJ"
+                        disabled={disabled}
+                      />
+                    </label>
+
+                    <label className="panel-checkbox">
+                      <span>Imprimir CPF/CNPJ no pedido</span>
+                      <input type="checkbox" checked={form.printTaxIdOnReceipt}
+                        onChange={(event) => { setForm((current) => ({ ...current, printTaxIdOnReceipt: event.target.checked })); setSuccessMessage(""); }}
                         disabled={disabled}
                       />
                     </label>

@@ -19,6 +19,7 @@ describe("store profile normalization", () => {
         displayName: "  Loja Central  ",
         legalName: "  Loja Central LTDA ",
         taxId: "  12.345.678/0001-90 ",
+        printTaxIdOnReceipt: true,
         phone: "  (22) 99999-0000 ",
         email: "  contato@example.test ",
         address: {
@@ -35,6 +36,7 @@ describe("store profile normalization", () => {
       displayName: "Loja Central",
       legalName: "Loja Central LTDA",
       taxId: "12.345.678/0001-90",
+      printTaxIdOnReceipt: true,
       phone: "(22) 99999-0000",
       email: "contato@example.test",
       address: {

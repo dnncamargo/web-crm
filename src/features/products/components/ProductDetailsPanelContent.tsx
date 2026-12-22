@@ -2,10 +2,12 @@ import { Badge } from "../../../components/ui/Badge";
 import { Button } from "../../../components/ui/Button";
 import { formatCurrencyBR } from "../../../utils/money";
 import type { Product } from "../productTypes";
+import type { Tag } from "../../tags/tagTypes";
+import { isProductVariationTag } from "../../tags/tagConfig";
 
 interface ProductDetailsPanelContentProps {
   product: Product;
-  tagLabelsById: Record<string, string>;
+  tagsById: Record<string, Tag>;
   onEdit: () => void;
 }
 
@@ -13,8 +15,10 @@ function formatOptionalPrice(value?: number | null) {
   return value ? formatCurrencyBR(value) : "Não informado";
 }
 
-export function ProductDetailsPanelContent({ product, tagLabelsById, onEdit }: ProductDetailsPanelContentProps) {
-  const tagLabels = product.tagIds?.map((tagId) => (tagLabelsById[tagId] ?? tagId).replace(/^#+/, "")) ?? [];
+export function ProductDetailsPanelContent({ product, tagsById, onEdit }: ProductDetailsPanelContentProps) {
+  const productTags = product.tagIds?.map((tagId) => tagsById[tagId]).filter((tag): tag is Tag => Boolean(tag)) ?? [];
+  const variationLabels = productTags.filter(isProductVariationTag).map((tag) => tag.label);
+  const tagLabels = productTags.filter((tag) => !isProductVariationTag(tag)).map((tag) => tag.label);
 
   return (
     <div className="panel-view">
@@ -61,11 +65,22 @@ export function ProductDetailsPanelContent({ product, tagLabelsById, onEdit }: P
         <section className="panel-column panel-column-scroll">
           <section className="panel-section">
             <div className="panel-section-title">
-              <span>Etiquetas</span>
+              <span>Variações</span>
+              <small>Sabores, recheios e coberturas.</small>
             </div>
 
             <div className="panel-badges panel-badges-visible">
-              {tagLabels.length ? tagLabels.map((label) => <Badge key={label}>{label}</Badge>) : <Badge>Sem etiquetas</Badge>}
+              {variationLabels.length ? variationLabels.map((label) => <Badge key={label}>{label}</Badge>) : <Badge>Sem variações</Badge>}
+            </div>
+          </section>
+
+          <section className="panel-section">
+            <div className="panel-section-title">
+              <span>Rotulagem e características</span>
+            </div>
+
+            <div className="panel-badges panel-badges-visible">
+              {tagLabels.length ? tagLabels.map((label) => <Badge key={label}>#{label}</Badge>) : <Badge>Sem rotulagem</Badge>}
             </div>
           </section>
 
