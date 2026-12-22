@@ -24,6 +24,7 @@ import type { Product } from "../../products/productTypes";
 import type { NewOrderData, Order, OrderItem, OrderStatus } from "../orderTypes";
 import { AddressPickerContent } from "../../addresses/components/AddressPickerContent";
 import type { Tag } from "../../tags/tagTypes";
+import { isProductVariationTag } from "../../tags/tagConfig";
 import { findActiveSalesUnitLabel, getDefaultSalesUnitLabel } from "../../tags/salesUnitOptions";
 
 interface OrderFormItem {
@@ -309,6 +310,8 @@ export function OrderForm({ order, orders, clients, clientsLoading = false, addr
     .filter((item) => item.productId && item.productName && item.quantity > 0);
 
   const expandedItem = items.find((item) => item.id === expandedItemId) ?? null;
+  const variationItemTags = itemTags.filter(isProductVariationTag);
+  const classificationItemTags = itemTags.filter((tag) => !isProductVariationTag(tag));
 
   const expandedItemIndex = expandedItem ? items.findIndex((item) => item.id === expandedItem.id) : -1;
 
@@ -370,6 +373,8 @@ export function OrderForm({ order, orders, clients, clientsLoading = false, addr
         selectedProduct.suggestedPrice !== null
           ? currencyToInput(selectedProduct.suggestedPrice)
           : "",
+      tagIds: selectedProduct?.tagIds ?? [],
+      showTags: Boolean(selectedProduct?.tagIds.length),
     });
   }
 
@@ -962,8 +967,8 @@ export function OrderForm({ order, orders, clients, clientsLoading = false, addr
                       <div className="panel-optional-field">
                         <header>
                           <div>
-                            <strong>Etiquetas do item</strong>
-                            <span>Use para cuidados, alertas ou detalhes específicos.</span>
+                            <strong>Variações e rotulagem</strong>
+                            <span>Personalize o sabor e os avisos deste item do pedido.</span>
                           </div>
 
                           <button
@@ -975,29 +980,61 @@ export function OrderForm({ order, orders, clients, clientsLoading = false, addr
                           </button>
                         </header>
 
-                        {itemTags.length > 0 ? (
-                          <div className="panel-chip-grid">
-                            {itemTags.map((tag) => {
-                              const selected = expandedItem.tagIds.includes(tag.id);
-
-                              return (
-                                <button
-                                  key={tag.id}
-                                  type="button"
-                                  className={selected ? "panel-chip selected" : "panel-chip"}
-                                  aria-pressed={selected}
-                                  onClick={() => toggleItemTag(expandedItem.id, tag.id)}
-                                >
-                                  #{tag.label}
-                                </button>
-                              );
-                            })}
+                        <div className="panel-section">
+                          <div className="panel-section-title">
+                            <strong>Variações</strong>
+                            <small>Sabores, recheios e coberturas.</small>
                           </div>
-                        ) : (
-                          <p className="muted-text">
-                            Nenhuma etiqueta disponível para itens de pedido.
-                          </p>
-                        )}
+                          {variationItemTags.length > 0 ? (
+                            <div className="panel-chip-grid">
+                              {variationItemTags.map((tag) => {
+                                const selected = expandedItem.tagIds.includes(tag.id);
+
+                                return (
+                                  <button
+                                    key={tag.id}
+                                    type="button"
+                                    className={selected ? "panel-chip selected" : "panel-chip"}
+                                    aria-pressed={selected}
+                                    onClick={() => toggleItemTag(expandedItem.id, tag.id)}
+                                  >
+                                    {tag.label}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          ) : (
+                            <p className="muted-text">Nenhuma variação cadastrada para produtos.</p>
+                          )}
+                        </div>
+
+                        <div className="panel-section">
+                          <div className="panel-section-title">
+                            <strong>Rotulagem e características</strong>
+                            <small>Avisos e restrições do item.</small>
+                          </div>
+                          {classificationItemTags.length > 0 ? (
+                            <div className="panel-chip-grid">
+                              {classificationItemTags.map((tag) => {
+                                const selected = expandedItem.tagIds.includes(tag.id);
+
+                                return (
+                                  <button
+                                    key={tag.id}
+                                    type="button"
+                                    className={selected ? "panel-chip selected" : "panel-chip"}
+                                    aria-pressed={selected}
+                                    onClick={() => toggleItemTag(expandedItem.id, tag.id)}
+                                  >
+                                    #{tag.label}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          ) : (
+                            <p className="muted-text">Nenhuma etiqueta de rotulagem cadastrada.</p>
+                          )}
+                        </div>
                       </div>
                     )}
 
