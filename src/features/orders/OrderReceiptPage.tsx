@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from "react";
+import { flushSync } from "react-dom";
 import { Link, useNavigate, useParams } from "react-router-dom";
 
 import { APP_ROUTES, getDiagnosticRoute } from "../../appRoutes";
@@ -206,15 +207,10 @@ export function OrderReceiptPage() {
   }, [pixPayload]);
 
   useEffect(() => {
-    if (!isPdfExport) return undefined;
     const resetPdfMode = () => setIsPdfExport(false);
     window.addEventListener("afterprint", resetPdfMode);
-    const printTimer = window.setTimeout(() => window.print(), 150);
-    return () => {
-      window.clearTimeout(printTimer);
-      window.removeEventListener("afterprint", resetPdfMode);
-    };
-  }, [isPdfExport]);
+    return () => window.removeEventListener("afterprint", resetPdfMode);
+  }, []);
 
   useEffect(() => {
     return subscribeToStoreProfile(
@@ -481,6 +477,11 @@ export function OrderReceiptPage() {
     setWakeIntent(null);
   }, []);
 
+  function handleSavePdf() {
+    flushSync(() => setIsPdfExport(true));
+    window.print();
+  }
+
   async function handlePrint() {
     if (!order || thermalPrintBusy) {
       return;
@@ -650,7 +651,7 @@ export function OrderReceiptPage() {
                 {thermalPrintBusy ? ORDER_RECEIPT_PRINT_BUSY_LABEL : ORDER_RECEIPT_PRINT_LABEL}
               </Button>
             )}
-            <Button type="button" variant="secondary" onClick={() => setIsPdfExport(true)} disabled={loading || Boolean(tagsError) || !storeProfile}>
+            <Button type="button" variant="secondary" onClick={handleSavePdf} disabled={loading || Boolean(tagsError) || !storeProfile}>
               Salvar PDF
             </Button>
           </div>
