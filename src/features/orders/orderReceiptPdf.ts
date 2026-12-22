@@ -14,6 +14,7 @@ type TextAlignment = "left" | "center" | "right";
 interface TextOptions {
   fontSize?: number;
   bold?: boolean;
+  italic?: boolean;
   align?: TextAlignment;
   indentMm?: number;
   maxWidthMm?: number;
@@ -28,6 +29,7 @@ type PdfOperation =
       y: number;
       fontSize: number;
       bold: boolean;
+      italic: boolean;
       align: TextAlignment;
     }
   | {
@@ -75,12 +77,14 @@ export function createOrderReceiptPdf(
 
     const fontSize = textOptions.fontSize ?? 8;
     const bold = textOptions.bold ?? false;
+    const italic = textOptions.italic ?? false;
+    const fontStyle = bold ? (italic ? "bolditalic" : "bold") : (italic ? "italic" : "normal");
     const align = textOptions.align ?? "left";
     const indentMm = textOptions.indentMm ?? 0;
     const maxWidthMm = textOptions.maxWidthMm ?? RECEIPT_CONTENT_WIDTH_MM - indentMm;
     const lineHeightMm = fontSize * POINT_TO_MM * LINE_HEIGHT_FACTOR;
 
-    measureDocument.setFont("helvetica", bold ? "bold" : "normal");
+    measureDocument.setFont("helvetica", fontStyle);
     measureDocument.setFontSize(fontSize);
     const lines = measureDocument.splitTextToSize(text, maxWidthMm) as string[];
 
@@ -99,6 +103,7 @@ export function createOrderReceiptPdf(
         y: cursorY,
         fontSize,
         bold,
+        italic,
         align,
       });
     }
@@ -222,12 +227,16 @@ export function createOrderReceiptPdf(
     addItemHeader(item.name, item.total);
     addText(item.details, { fontSize: 7.2, spaceAfterMm: 0.4 });
 
+    for (const variation of item.variationLabels ?? []) {
+      addText(variation, { fontSize: 7.2, indentMm: 2, spaceAfterMm: 0.25 });
+    }
+
     if (item.tagLabels?.length) {
-      addText(item.tagLabels.join(" · "), { fontSize: 7.2, indentMm: 2, spaceAfterMm: 0.4 });
+      addText(item.tagLabels.map((label) => `#${label}`).join(" "), { fontSize: 7.2, indentMm: 2, spaceAfterMm: 0.4 });
     }
 
     if (item.notes) {
-      addText(`Observação: ${item.notes}`, { fontSize: 7.2, indentMm: 2, spaceAfterMm: 0.8 });
+      addText(item.notes, { fontSize: 7.2, italic: true, indentMm: 2, spaceAfterMm: 0.8 });
     } else {
       addSpace(0.5);
     }
@@ -281,7 +290,8 @@ export function createOrderReceiptPdf(
 
   for (const operation of operations) {
     if (operation.type === "text") {
-      pdf.setFont("helvetica", operation.bold ? "bold" : "normal");
+      const fontStyle = operation.bold ? (operation.italic ? "bolditalic" : "bold") : (operation.italic ? "italic" : "normal");
+      pdf.setFont("helvetica", fontStyle);
       pdf.setFontSize(operation.fontSize);
       pdf.text(operation.text, operation.x, operation.y, { align: operation.align });
     } else if (operation.type === "key-value") {
