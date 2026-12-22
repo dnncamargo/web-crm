@@ -122,10 +122,12 @@ describe("OrderReceiptDocument", () => {
     const longLabel = "Produto artesanal com informação complementar extensa para quebra de linha";
     const document = createOrderReceiptDocument(createOrder({ items: [{
       id: "item-1", productId: "live", productName: "Nome antigo", quantity: 1, unitPrice: 10, total: 10,
+      notes: "Observação bastante extensa que também precisa quebrar corretamente na largura disponível do cupom térmico",
     }] }), products, { tags: [{ ...tags[0], label: longLabel }] });
     const job = createOrderReceiptPrintJob(document, { columns: 32, brandName: storeDisplayName });
     const textLines = job.commands.filter((command) => command.type === "text");
     expect(textLines.some((command) => command.text.startsWith("Rótulo:"))).toBe(true);
+    expect(textLines.some((command) => command.text.startsWith("Observação:"))).toBe(true);
     expect(textLines.every((command) => command.text.length <= 32)).toBe(true);
   });
 
@@ -133,6 +135,7 @@ describe("OrderReceiptDocument", () => {
     expect(createOrderReceiptDocument(createOrder(), products, { storeProfile: { taxId: "12345678901", printTaxIdOnReceipt: true } }).storeTaxId).toBe("CPF: 123.456.789-01");
     expect(createOrderReceiptDocument(createOrder(), products, { storeProfile: { taxId: "12345678000199", printTaxIdOnReceipt: true } }).storeTaxId).toBe("CNPJ: 12.345.678/0001-99");
     expect(createOrderReceiptDocument(createOrder(), products, { storeProfile: { taxId: "12345678000199", printTaxIdOnReceipt: false } }).storeTaxId).toBeUndefined();
+    expect(createOrderReceiptDocument(createOrder(), products, { storeProfile: { printTaxIdOnReceipt: true } }).storeTaxId).toBeUndefined();
   });
 
   it("derives generated credit from canonical cash and applied credit", () => {
