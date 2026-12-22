@@ -29,7 +29,6 @@ import { usePrinters } from "../printers/usePrinters";
 import { OrderReceipt } from "./components/OrderReceipt";
 import { ORDER_RECEIPT_LOGO_SRC } from "./orderReceiptBrand";
 import { createOrderReceiptDocument } from "./orderReceiptDocument";
-import { createOrderReceiptPdf, loadReceiptImageAsPng } from "./orderReceiptPdf";
 import { createOrderReceiptPixProjection, getOrderReceiptPixAmount } from "./orderReceiptPix";
 import {
   isOrderReceiptPixOptionDisabled,
@@ -73,6 +72,8 @@ interface PreparedReceipt extends PreparedReceiptIdentity {
   bytes: Uint8Array;
 }
 
+type OrderReceiptPdfModule = typeof import("./orderReceiptPdf");
+
 export function OrderReceiptPage() {
   const navigate = useNavigate();
   const { orderId } = useParams<{ orderId: string }>();
@@ -88,6 +89,7 @@ export function OrderReceiptPage() {
   const [includePix, setIncludePix] = useState(false);
   const [pixRasterState, setPixRasterState] = useState<{ payload: string; raster: PrintJobRaster; pngDataUrl: string | null } | null>(null);
   const [receiptLogoDataUrl, setReceiptLogoDataUrl] = useState<string | null>(null);
+  const [pdfModule, setPdfModule] = useState<OrderReceiptPdfModule | null>(null);
   const [pdfError, setPdfError] = useState("");
   const [pixRasterErrorState, setPixRasterErrorState] = useState<{ payload: string; message: string } | null>(null);
   const {
@@ -217,13 +219,27 @@ export function OrderReceiptPage() {
 
   useEffect(() => {
     let cancelled = false;
-    void loadReceiptImageAsPng(ORDER_RECEIPT_LOGO_SRC)
-      .then((dataUrl) => {
-        if (!cancelled) setReceiptLogoDataUrl(dataUrl);
+
+    void import("./orderReceiptPdf")
+      .then(async (module) => {
+        let logoDataUrl: string | null = null;
+        try {
+          logoDataUrl = await module.loadReceiptImageAsPng(ORDER_RECEIPT_LOGO_SRC);
+        } catch {
+          // The receipt generator can use the store name when the logo is unavailable.
+        }
+
+        if (!cancelled) {
+          setReceiptLogoDataUrl(logoDataUrl);
+          setPdfModule(module);
+        }
       })
       .catch(() => {
-        if (!cancelled) setReceiptLogoDataUrl(null);
+        if (!cancelled) {
+          setPdfError("Não foi possível carregar o gerador de PDF. Recarregue a página e tente novamente.");
+        }
       });
+
     return () => {
       cancelled = true;
     };
@@ -495,7 +511,7 @@ export function OrderReceiptPage() {
   }, []);
 
   function handleSavePdf() {
-    if (!order || !storeProfile) return;
+    if (!order || !storeProfile || !pdfModule) return;
 
     if (isPixIncluded && (!pixQrPngDataUrl || pixPresentationAmount === null)) {
       setPdfError("Aguarde a preparação do QR Code Pix antes de gerar o PDF.");
@@ -504,7 +520,7 @@ export function OrderReceiptPage() {
 
     try {
       const receipt = createOrderReceiptDocument(order, products, { tags, storeProfile });
-      const pdf = createOrderReceiptPdf(receipt, {
+      const pdf = pdfModule.createOrderReceiptPdf(receipt, {
         storeDisplayName: storeProfile.displayName,
         logoDataUrl: receiptLogoDataUrl,
         ...(isPixIncluded && pixQrPngDataUrl
@@ -713,7 +729,7 @@ export function OrderReceiptPage() {
                 {thermalPrintBusy ? ORDER_RECEIPT_PRINT_BUSY_LABEL : ORDER_RECEIPT_PRINT_LABEL}
               </Button>
             )}
-            <Button type="button" variant="secondary" onClick={handleSavePdf} disabled={loading || Boolean(tagsError) || !storeProfile || (isPixIncluded && (!pixQrPngDataUrl || pixPrintBlocked))}>
+            <Button type="button" variant="secondary" onClick={handleSavePdf} disabled={loading || Boolean(tagsError) || !storeProfile || !pdfModule || (isPixIncluded && (!pixQrPngDataUrl || pixPrintBlocked))}>
               Salvar PDF
             </Button>
           </div>
