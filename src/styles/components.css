@@ -1533,6 +1533,10 @@
     color: #000 !important;
   }
 
+  body:has(.receipt-page-pdf) * { visibility: hidden !important; }
+  .receipt-page-pdf,
+  .receipt-page-pdf .receipt-paper,
+  .receipt-page-pdf .receipt-paper * { visibility: visible !important; }
   .receipt-page-pdf { width: 100%; min-height: 0; padding: 0; }
   .receipt-page-pdf .receipt-paper {
     width: 100%; max-width: 180mm; margin: 0 auto; padding: 0; border: 0;
