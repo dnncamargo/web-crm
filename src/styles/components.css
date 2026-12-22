@@ -1228,8 +1228,8 @@
   display: flex;
   flex-direction: row;
   align-items: center;
-  justify-content: flex-start;
-  gap: 8px;
+  justify-content: space-between;
+  gap: 12px;
   width: 100%;
   min-height: 32px;
 }
