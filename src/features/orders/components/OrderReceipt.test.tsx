@@ -49,7 +49,8 @@ describe("OrderReceipt", () => {
     );
 
     expect(markup).toContain("CNPJ: 12.345.678/0001-99");
-    expect(markup).toContain("Rótulo: Congelado");
+    expect(markup).toContain("Congelado");
+    expect(markup).not.toContain("Rótulo:");
     expect(markup).toContain("Observação: Manter refrigerado");
   });
 
