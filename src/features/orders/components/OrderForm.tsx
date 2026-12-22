@@ -26,6 +26,7 @@ import { AddressPickerContent } from "../../addresses/components/AddressPickerCo
 import type { Tag } from "../../tags/tagTypes";
 import { getProductVariationTagsForCategory, isProductVariationTag } from "../../tags/tagConfig";
 import { findActiveSalesUnitLabel, getDefaultSalesUnitLabel } from "../../tags/salesUnitOptions";
+import { groupProductsByCategory } from "../productOptionGroups";
 
 interface OrderFormItem {
   id: string;
@@ -272,6 +273,11 @@ export function OrderForm({ order, orders, clients, clientsLoading = false, addr
 
     return [...inactiveCurrentProducts, ...activeProducts];
   }, [activeProducts, order?.items, products]);
+
+  const selectableProductGroups = useMemo(
+    () => groupProductsByCategory(selectableProducts),
+    [selectableProducts],
+  );
 
   const itemUnitOptions = salesUnitOptions;
   function getItemUnitValue(item: OrderFormItem) {
@@ -878,11 +884,14 @@ export function OrderForm({ order, orders, clients, clientsLoading = false, addr
                               </option>
                             )}
 
-                          {selectableProducts.map((product) => (
-                            <option key={product.id} value={product.id}>
-                              {product.name}
-                              {product.categoryLabel ? ` · ${product.categoryLabel}` : ""}
-                            </option>
+                          {selectableProductGroups.map((group) => (
+                            <optgroup key={group.key} label={group.label}>
+                              {group.products.map((product) => (
+                                <option key={product.id} value={product.id}>
+                                  {product.name}
+                                </option>
+                              ))}
+                            </optgroup>
                           ))}
                         </select>
                       </label>
