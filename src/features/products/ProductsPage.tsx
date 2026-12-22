@@ -6,6 +6,7 @@ import { Card } from "../../components/ui/Card";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { SlidePanel } from "../../components/ui/SlidePanel";
 import { isProductStructuralGroup } from "../tags/tagConfig";
+import type { Tag } from "../tags/tagTypes";
 import { useTags } from "../tags/useTags";
 import { getActiveSalesUnitLabels } from "../tags/salesUnitOptions";
 import { ProductDetailsPanelContent } from "./components/ProductDetailsPanelContent";
@@ -45,8 +46,8 @@ export function ProductsPage() {
     getTagsByEntityAndGroup("product", "Unidade de venda"),
   );
 
-  const tagLabelsById = useMemo(
-    () => Object.fromEntries(activeTags.map((tag) => [tag.id, tag.label])),
+  const tagsById = useMemo<Record<string, Tag>>(
+    () => Object.fromEntries(activeTags.map((tag) => [tag.id, tag])),
     [activeTags]
   );
 
@@ -160,7 +161,7 @@ export function ProductsPage() {
 
       <ProductListView
         products={filteredProducts}
-        tagLabelsById={tagLabelsById}
+        tagsById={tagsById}
         onRequestViewProduct={openViewProduct}
       />
 
@@ -182,7 +183,7 @@ export function ProductsPage() {
         {panel?.type === "view-product" && (
           <ProductDetailsPanelContent
             product={panel.product}
-            tagLabelsById={tagLabelsById}
+            tagsById={tagsById}
             onEdit={() => openStackedEditProduct(panel.product)}
           />
         )}
