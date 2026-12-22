@@ -1235,9 +1235,16 @@
 }
 
 .panel-checkbox input[type="checkbox"] {
-  width: auto;
-  flex: 0 0 auto;
+  box-sizing: border-box;
+  width: 16px;
+  min-width: 16px;
+  max-width: 16px;
+  height: 16px;
+  min-height: 16px;
+  padding: 0;
+  flex: 0 0 16px;
   margin: 0;
+  accent-color: var(--accent);
 }
 
 /* 80 mm customer receipt preview and browser print output */
