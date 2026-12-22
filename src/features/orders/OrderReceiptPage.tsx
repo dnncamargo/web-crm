@@ -15,6 +15,8 @@ import {
 } from "../printers/printCompanionClient";
 import { createPrintCompanionResumeOwner } from "../printers/printCompanionResumeOwner";
 import { useProducts } from "../products/useProducts";
+import { useTags } from "../tags/useTags";
+import type { Tag } from "../tags/tagTypes";
 import { PixQrCodeCanvas } from "../pix/components/PixQrCode";
 import { subscribeToPixSettings } from "../pix/pixService";
 import type { PixSettings } from "../pix/pixTypes";
@@ -74,6 +76,7 @@ export function OrderReceiptPage() {
   const navigate = useNavigate();
   const { orderId } = useParams<{ orderId: string }>();
   const { products, loadingProducts, productsError } = useProducts();
+  const { tags, loadingTags, tagsError } = useTags();
   const { orders, loadingOrders, ordersError } = useOrders(products);
   const [storeProfile, setStoreProfile] = useState<StoreProfile | null>(null);
   const [loadingStoreProfile, setLoadingStoreProfile] = useState(true);
@@ -93,6 +96,7 @@ export function OrderReceiptPage() {
     printToPrinter,
   } = usePrinters();
   const [thermalPrintBusy, setThermalPrintBusy] = useState(false);
+  const [isPdfExport, setIsPdfExport] = useState(false);
   const [thermalPrintError, setThermalPrintError] = useState("");
   const [initialPendingPrintAttempt] = useState(() => {
     const attempt = loadFreshOrderPrintAttempt();
@@ -115,7 +119,7 @@ export function OrderReceiptPage() {
   const printStatusOwnerRef = useRef(initialPendingPrintAttempt ? 1 : 0);
 
   const order = orders.find((candidate) => candidate.id === orderId);
-  const loading = loadingOrders || loadingProducts || loadingStoreProfile;
+  const loading = loadingOrders || loadingProducts || loadingStoreProfile || loadingTags;
   const defaultPrinter = resolveDefaultPrinter(printers, defaultPrinterId);
   const pixAmount = order ? getOrderReceiptPixAmount(order) : null;
   const pixEligible = pixAmount !== null;
@@ -158,12 +162,13 @@ export function OrderReceiptPage() {
   const prepareReceiptBytes = useCallback(async (
     receiptOrder: Order,
     receiptProducts: Product[],
+    receiptTags: Tag[],
     printer: PrinterConfiguration,
     receiptStoreProfile: StoreProfile,
     receiptPixQr: PrintJobRaster | null,
     receiptPixAmount: number | null,
   ) => {
-    const document = createOrderReceiptDocument(receiptOrder, receiptProducts);
+    const document = createOrderReceiptDocument(receiptOrder, receiptProducts, { tags: receiptTags, storeProfile: receiptStoreProfile });
     let logo: PrintJobRaster | undefined;
 
     try {
@@ -199,6 +204,17 @@ export function OrderReceiptPage() {
       });
     }
   }, [pixPayload]);
+
+  useEffect(() => {
+    if (!isPdfExport) return undefined;
+    const resetPdfMode = () => setIsPdfExport(false);
+    window.addEventListener("afterprint", resetPdfMode);
+    const printTimer = window.setTimeout(() => window.print(), 150);
+    return () => {
+      window.clearTimeout(printTimer);
+      window.removeEventListener("afterprint", resetPdfMode);
+    };
+  }, [isPdfExport]);
 
   useEffect(() => {
     return subscribeToStoreProfile(
@@ -247,7 +263,7 @@ export function OrderReceiptPage() {
   useEffect(() => {
     let cancelled = false;
 
-    if (!order || loading || loadingPrinters || printersError || !defaultPrinter || !storeProfile || pixPrintBlocked) {
+    if (!order || loading || loadingPrinters || printersError || !defaultPrinter || !storeProfile || pixPrintBlocked || tagsError) {
       return undefined;
     }
 
@@ -256,7 +272,7 @@ export function OrderReceiptPage() {
     const preparedPixQr = isPixIncluded ? pixQr : null;
     const preparedPixAmount = isPixIncluded ? pixPresentationAmount : null;
 
-    void prepareReceiptBytes(order, products, defaultPrinter, storeProfile, preparedPixQr, preparedPixAmount).then((bytes) => {
+    void prepareReceiptBytes(order, products, tags, defaultPrinter, storeProfile, preparedPixQr, preparedPixAmount).then((bytes) => {
       if (cancelled) {
         return;
       }
@@ -264,6 +280,7 @@ export function OrderReceiptPage() {
       setPreparedReceipt({
         order,
         products,
+        tags,
         storeProfile,
         printer: defaultPrinter,
         bytes,
@@ -279,7 +296,7 @@ export function OrderReceiptPage() {
     return () => {
       cancelled = true;
     };
-  }, [defaultPrinter, isPixIncluded, loading, loadingPrinters, order, pixPayload, pixPrintBlocked, pixPresentationAmount, pixQr, prepareReceiptBytes, printersError, products, storeProfile]);
+  }, [defaultPrinter, isPixIncluded, loading, loadingPrinters, order, pixPayload, pixPrintBlocked, pixPresentationAmount, pixQr, prepareReceiptBytes, printersError, products, storeProfile, tags, tagsError]);
 
   const refreshCompanionReadiness = useCallback(async () => {
     try {
@@ -501,7 +518,7 @@ export function OrderReceiptPage() {
           if (!printer || !storeProfile) {
             throw new Error("Nenhuma impressora térmica ativa foi selecionada.");
           }
-          return prepareReceiptBytes(order, products, printer, storeProfile, requestedPixQr, requestedPixAmount);
+          return prepareReceiptBytes(order, products, tags, printer, storeProfile, requestedPixQr, requestedPixAmount);
         },
         print: async (attemptPrinter, bytes, jobId) => {
           if (printStatusOwnerRef.current === statusOwner) {
@@ -552,6 +569,7 @@ export function OrderReceiptPage() {
       preparedReceipt,
       order,
       products,
+      tags,
       storeProfile,
       defaultPrinter,
       isPixIncluded,
@@ -595,13 +613,14 @@ export function OrderReceiptPage() {
     preparedReceipt,
     order,
     products,
+    tags,
     storeProfile,
     defaultPrinter,
     isPixIncluded,
     pixPayload,
     pixQr,
   ) ? preparedReceipt : null;
-  const printActionMode = !pixPrintBlocked && storeProfile && !storeProfileError && !loadingStoreProfile
+  const printActionMode = !pixPrintBlocked && !tagsError && storeProfile && !storeProfileError && !loadingStoreProfile
     ? getOrderPrintActionMode({
       readiness: companionReadiness,
       busy: thermalPrintBusy,
@@ -611,12 +630,15 @@ export function OrderReceiptPage() {
     : "disabled";
 
   return (
-    <main className="receipt-page">
+    <main className={`receipt-page${isPdfExport ? " receipt-page-pdf" : ""}`}>
       {order && (
         <div className="receipt-toolbar" aria-label="Ações do recibo">
           <div className="receipt-toolbar-actions">
             <Button type="button" variant="secondary" onClick={() => navigate("/pedidos")}>
               Voltar
+            </Button>
+            <Button type="button" variant="secondary" onClick={() => setIsPdfExport(true)}>
+              Salvar PDF
             </Button>
             {printActionMode === "wake" && wakeIntent ? (
               <a className="button button-primary" href={wakeIntent.intentUrl} onClick={handleWakePrint}>
@@ -683,6 +705,7 @@ export function OrderReceiptPage() {
       {!loading && ordersError && <p className="receipt-state receipt-state-error">{ordersError}</p>}
       {!loading && productsError && <p className="receipt-state receipt-state-error">{productsError}</p>}
       {!loading && storeProfileError && <p className="receipt-state receipt-state-error">{storeProfileError}</p>}
+      {!loading && tagsError && <p className="receipt-state receipt-state-error">{tagsError}</p>}
       {!loading && !ordersError && !productsError && !storeProfileError && !order && (
         <section className="receipt-state">
           <h1>Pedido não encontrado</h1>
@@ -700,6 +723,8 @@ export function OrderReceiptPage() {
             order={order}
             products={products}
             storeDisplayName={storeProfile.displayName}
+            tags={tags}
+            storeProfile={storeProfile}
             pixPayload={pixPayload ?? undefined}
             pixAmount={pixPresentationAmount ?? undefined}
           />
