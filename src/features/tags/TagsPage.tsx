@@ -15,6 +15,7 @@ type TagPanelState = { type: "create-tag" } | { type: "view-tag"; tag: Tag } | n
 
 export function TagsPage() {
   const { tags, filteredTags, showOnlyActive, setShowOnlyActive, loadingTags, tagsError, addTag, editTag, setTagActive } = useTags();
+  const productCategories = tags.filter((candidate) => candidate.entity === "product" && candidate.group === "Categoria");
 
   const [panel, setPanel] = useState<TagPanelState>(null);
   const [stackedEditTag, setStackedEditTag] = useState<Tag | null>(null);
@@ -91,9 +92,9 @@ export function TagsPage() {
         description={panel?.type === "view-tag" ? "Consulte esta etiqueta antes de editar." : "Crie uma etiqueta pesquisável para produtos, clientes, pedidos ou tarefas."}
         onClose={closePanel}
       >
-        {panel?.type === "view-tag" && <TagDetailsPanelContent tag={panel.tag} onEdit={() => setStackedEditTag(panel.tag)} onSetActive={(checked) => setTagActive(panel.tag, checked)} />}
+        {panel?.type === "view-tag" && <TagDetailsPanelContent tag={panel.tag} categoryLabel={productCategories.find((category) => category.id === panel.tag.categoryId)?.label} onEdit={() => setStackedEditTag(panel.tag)} onSetActive={(checked) => setTagActive(panel.tag, checked)} />}
 
-        {panel?.type === "create-tag" && <TagForm onCancel={closePanel} onSave={handleCreateTag} />}
+        {panel?.type === "create-tag" && <TagForm productCategories={productCategories} onCancel={closePanel} onSave={handleCreateTag} />}
       </SlidePanel>
       <SlidePanel
         open={stackedEditTag !== null}
@@ -104,7 +105,7 @@ export function TagsPage() {
         onClose={() => setStackedEditTag(null)}
         closeOnBackdrop={false}
       >
-        {stackedEditTag && <TagForm tag={stackedEditTag} onCancel={() => setStackedEditTag(null)} onSave={handleEditTag} />}
+        {stackedEditTag && <TagForm tag={stackedEditTag} productCategories={productCategories} onCancel={() => setStackedEditTag(null)} onSave={handleEditTag} />}
       </SlidePanel>{" "}
     </div>
   );
