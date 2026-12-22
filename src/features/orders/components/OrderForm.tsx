@@ -24,7 +24,7 @@ import type { Product } from "../../products/productTypes";
 import type { NewOrderData, Order, OrderItem, OrderStatus } from "../orderTypes";
 import { AddressPickerContent } from "../../addresses/components/AddressPickerContent";
 import type { Tag } from "../../tags/tagTypes";
-import { isProductVariationTag } from "../../tags/tagConfig";
+import { getProductVariationTagsForCategory, isProductVariationTag } from "../../tags/tagConfig";
 import { findActiveSalesUnitLabel, getDefaultSalesUnitLabel } from "../../tags/salesUnitOptions";
 
 interface OrderFormItem {
@@ -312,9 +312,9 @@ export function OrderForm({ order, orders, clients, clientsLoading = false, addr
   const expandedItem = items.find((item) => item.id === expandedItemId) ?? null;
   const expandedProduct = expandedItem ? products.find((product) => product.id === expandedItem.productId) : undefined;
   const expandedProductTagIds = new Set(expandedProduct?.tagIds ?? []);
-  const variationItemTags = itemTags.filter((tag) =>
-    isProductVariationTag(tag) && (expandedProductTagIds.has(tag.id) || Boolean(expandedItem?.tagIds.includes(tag.id))),
-  );
+  const variationItemTags = expandedProduct
+    ? getProductVariationTagsForCategory(itemTags, expandedProduct.categoryId)
+    : [];
   const classificationItemTags = itemTags.filter((tag) =>
     !isProductVariationTag(tag) && (tag.entity !== "product" || expandedProductTagIds.has(tag.id) || Boolean(expandedItem?.tagIds.includes(tag.id))),
   );
@@ -374,7 +374,9 @@ export function OrderForm({ order, orders, clients, clientsLoading = false, addr
     const defaultTagIds = itemTags
       .filter((tag) => selectedProductTagIds.has(tag.id) && !isProductVariationTag(tag))
       .map((tag) => tag.id);
-    const hasAvailableVariations = itemTags.some((tag) => selectedProductTagIds.has(tag.id) && isProductVariationTag(tag));
+    const hasAvailableVariations = selectedProduct
+      ? getProductVariationTagsForCategory(itemTags, selectedProduct.categoryId).length > 0
+      : false;
 
     updateItem(itemId, {
       productId,
