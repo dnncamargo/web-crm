@@ -96,7 +96,7 @@ describe("store profile persistence", () => {
 
     snapshotCallback?.({ exists: () => false });
 
-    expect(onChange).toHaveBeenCalledWith({ displayName: "Delícias do Porto" });
+    expect(onChange).toHaveBeenCalledWith({ displayName: "Delícias do Porto", printTaxIdOnReceipt: false });
     expect(unsubscribe).toBe(mocks.unsubscribe);
   });
 
