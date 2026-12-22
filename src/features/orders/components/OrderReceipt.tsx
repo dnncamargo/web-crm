@@ -1,4 +1,6 @@
 import type { Product } from "../../products/productTypes";
+import type { Tag } from "../../tags/tagTypes";
+import type { StoreProfile } from "../../store-profile/storeProfileTypes";
 import { PixQrCode } from "../../pix/components/PixQrCode";
 import { formatCurrencyBR } from "../../../utils/money";
 import type { Order } from "../orderTypes";
@@ -9,18 +11,21 @@ interface OrderReceiptProps {
   order: Order;
   products: Product[];
   storeDisplayName: string;
+  tags: Tag[];
+  storeProfile: StoreProfile;
   pixPayload?: string;
   pixAmount?: number;
 }
 
-export function OrderReceipt({ order, products, storeDisplayName, pixPayload, pixAmount }: OrderReceiptProps) {
-  const document = createOrderReceiptDocument(order, products);
+export function OrderReceipt({ order, products, storeDisplayName, tags, storeProfile, pixPayload, pixAmount }: OrderReceiptProps) {
+  const document = createOrderReceiptDocument(order, products, { tags, storeProfile });
 
   return (
     <article className="receipt-paper" aria-label="Prévia do recibo do pedido">
       <header className="receipt-header">
         <img className="receipt-logo" src={ORDER_RECEIPT_LOGO_SRC} alt={storeDisplayName} />
         <h1>{document.title}</h1>
+        {document.storeTaxId && <p className="receipt-store-tax-id">{document.storeTaxId}</p>}
         <p>Entrega: {document.deliveryDateTime}</p>
       </header>
 
@@ -48,7 +53,8 @@ export function OrderReceipt({ order, products, storeDisplayName, pixPayload, pi
                 <strong>{item.total}</strong>
               </div>
               <p className="receipt-item-meta">{item.details}</p>
-              {item.notes && <p className="receipt-item-notes">{item.notes}</p>}
+              {item.tagLabels && <p className="receipt-item-tag">Rótulo: {item.tagLabels.join(" · ")}</p>}
+              {item.notes && <p className="receipt-item-notes">Observação: {item.notes}</p>}
             </article>
           ))}
         </div>
