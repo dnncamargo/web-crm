@@ -104,6 +104,17 @@ describe("OrderReceiptDocument", () => {
     expect(document.items[0].tagLabels).toBeUndefined();
   });
 
+  it("wraps long label and observation text in thermal print columns", () => {
+    const longLabel = "Produto artesanal com informação complementar extensa para quebra de linha";
+    const document = createOrderReceiptDocument(createOrder({ items: [{
+      id: "item-1", productId: "live", productName: "Nome antigo", quantity: 1, unitPrice: 10, total: 10,
+    }] }), products, { tags: [{ ...tags[0], label: longLabel }] });
+    const job = createOrderReceiptPrintJob(document, { columns: 32, brandName: storeDisplayName });
+    const textLines = job.commands.filter((command) => command.type === "text");
+    expect(textLines.some((command) => command.text.startsWith("Rótulo:"))).toBe(true);
+    expect(textLines.every((command) => command.text.length <= 32)).toBe(true);
+  });
+
   it("formats CPF and CNPJ only when printing is enabled", () => {
     expect(createOrderReceiptDocument(createOrder(), products, { storeProfile: { taxId: "12345678901", printTaxIdOnReceipt: true } }).storeTaxId).toBe("CPF: 123.456.789-01");
     expect(createOrderReceiptDocument(createOrder(), products, { storeProfile: { taxId: "12345678000199", printTaxIdOnReceipt: true } }).storeTaxId).toBe("CNPJ: 12.345.678/0001-99");
