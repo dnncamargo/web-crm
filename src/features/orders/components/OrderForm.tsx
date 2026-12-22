@@ -310,8 +310,14 @@ export function OrderForm({ order, orders, clients, clientsLoading = false, addr
     .filter((item) => item.productId && item.productName && item.quantity > 0);
 
   const expandedItem = items.find((item) => item.id === expandedItemId) ?? null;
-  const variationItemTags = itemTags.filter(isProductVariationTag);
-  const classificationItemTags = itemTags.filter((tag) => !isProductVariationTag(tag));
+  const expandedProduct = expandedItem ? products.find((product) => product.id === expandedItem.productId) : undefined;
+  const expandedProductTagIds = new Set(expandedProduct?.tagIds ?? []);
+  const variationItemTags = itemTags.filter((tag) =>
+    isProductVariationTag(tag) && (expandedProductTagIds.has(tag.id) || Boolean(expandedItem?.tagIds.includes(tag.id))),
+  );
+  const classificationItemTags = itemTags.filter((tag) =>
+    !isProductVariationTag(tag) && (tag.entity !== "product" || expandedProductTagIds.has(tag.id) || Boolean(expandedItem?.tagIds.includes(tag.id))),
+  );
 
   const expandedItemIndex = expandedItem ? items.findIndex((item) => item.id === expandedItem.id) : -1;
 
@@ -364,6 +370,12 @@ export function OrderForm({ order, orders, clients, clientsLoading = false, addr
       ? currentIds
       : [...currentIds, itemId]);
 
+    const selectedProductTagIds = new Set(selectedProduct?.tagIds ?? []);
+    const defaultTagIds = itemTags
+      .filter((tag) => selectedProductTagIds.has(tag.id) && !isProductVariationTag(tag))
+      .map((tag) => tag.id);
+    const hasAvailableVariations = itemTags.some((tag) => selectedProductTagIds.has(tag.id) && isProductVariationTag(tag));
+
     updateItem(itemId, {
       productId,
       productName: selectedProduct?.name ?? "",
@@ -373,8 +385,8 @@ export function OrderForm({ order, orders, clients, clientsLoading = false, addr
         selectedProduct.suggestedPrice !== null
           ? currencyToInput(selectedProduct.suggestedPrice)
           : "",
-      tagIds: selectedProduct?.tagIds ?? [],
-      showTags: Boolean(selectedProduct?.tagIds.length),
+      tagIds: defaultTagIds,
+      showTags: defaultTagIds.length > 0 || hasAvailableVariations,
     });
   }
 
@@ -948,7 +960,7 @@ export function OrderForm({ order, orders, clients, clientsLoading = false, addr
                           variant="ghost"
                           onClick={() => showItemTags(expandedItem.id)}
                         >
-                          + Adicionar etiquetas
+                          + Personalizar variações e rotulagem
                         </Button>
                       )}
 
