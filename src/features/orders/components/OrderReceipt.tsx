@@ -53,7 +53,7 @@ export function OrderReceipt({ order, products, storeDisplayName, tags, storePro
                 <strong>{item.total}</strong>
               </div>
               <p className="receipt-item-meta">{item.details}</p>
-              {item.tagLabels && <p className="receipt-item-tag">Rótulo: {item.tagLabels.join(" · ")}</p>}
+              {item.tagLabels && <p className="receipt-item-tag">{item.tagLabels.join(" · ")}</p>}
               {item.notes && <p className="receipt-item-notes">Observação: {item.notes}</p>}
             </article>
           ))}
