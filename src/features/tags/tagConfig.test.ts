@@ -32,11 +32,11 @@ describe("product variation category filtering", () => {
   ];
 
   it("returns category-specific and all-category variations for the selected product category", () => {
-    expect(getProductVariationTagsForCategory(tags, "doces").map((tag) => tag.id)).toEqual(["sweet", "all", "legacy"]);
-    expect(getProductVariationTagsForCategory(tags, "salgados").map((tag) => tag.id)).toEqual(["savory", "all", "legacy"]);
+    expect(getProductVariationTagsForCategory(tags, "doces").map((tag) => tag.id)).toEqual(["sweet", "all"]);
+    expect(getProductVariationTagsForCategory(tags, "salgados").map((tag) => tag.id)).toEqual(["savory", "all"]);
   });
 
   it("does not show category-specific variations for products without a category", () => {
-    expect(getProductVariationTagsForCategory(tags, null).map((tag) => tag.id)).toEqual(["all", "legacy"]);
+    expect(getProductVariationTagsForCategory(tags, null).map((tag) => tag.id)).toEqual(["all"]);
   });
 });
