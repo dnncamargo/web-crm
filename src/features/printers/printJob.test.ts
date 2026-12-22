@@ -126,6 +126,21 @@ describe("PrintJob layout and ESC/POS", () => {
     ]);
   });
 
+  it("encodes italic text using standard ESC/POS commands", () => {
+    const bytes = encodePrintJob({
+      columns: 20,
+      codePage: "cp1252",
+      commands: [
+        { type: "italic", enabled: true },
+        { type: "text", text: "Em formas de acetato" },
+        { type: "italic", enabled: false },
+      ],
+    });
+
+    expect(Array.from(bytes.slice(5, 7))).toEqual([0x1b, 0x34]);
+    expect(Array.from(bytes.slice(-2))).toEqual([0x1b, 0x35]);
+  });
+
   it("emits initialize, CP1252, alignment and bold command bytes", () => {
     const job: PrintJob = {
       columns: 48,
