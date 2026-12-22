@@ -53,8 +53,9 @@ export function OrderReceipt({ order, products, storeDisplayName, tags, storePro
                 <strong>{item.total}</strong>
               </div>
               <p className="receipt-item-meta">{item.details}</p>
-              {item.tagLabels && <p className="receipt-item-tag">{item.tagLabels.join(" · ")}</p>}
-              {item.notes && <p className="receipt-item-notes">Observação: {item.notes}</p>}
+              {item.variationLabels?.map((label, index) => <p className="receipt-item-variation" key={`${item.id}-variation-${index}`}>{label}</p>)}
+              {item.tagLabels?.length ? <p className="receipt-item-tag">{item.tagLabels.map((label) => `#${label}`).join(" ")}</p> : null}
+              {item.notes && <p className="receipt-item-notes">{item.notes}</p>}
             </article>
           ))}
         </div>
