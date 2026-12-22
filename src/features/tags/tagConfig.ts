@@ -55,6 +55,6 @@ export function getProductVariationTagsForCategory(
   return tags.filter(
     (tag) =>
       isProductVariationTag(tag) &&
-      (tag.categoryId == null || tag.categoryId === categoryId),
+      (tag.categoryId === null || (typeof tag.categoryId === "string" && tag.categoryId === categoryId)),
   );
 }
