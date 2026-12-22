@@ -1223,6 +1223,18 @@
   grid-column: 1 / -1;
 }
 
+/* Store profile controls */
+.panel-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.panel-checkbox input[type="checkbox"] {
+  width: auto;
+  flex: 0 0 auto;
+}
+
 /* 80 mm customer receipt preview and browser print output */
 .receipt-page {
   min-height: 100vh;
