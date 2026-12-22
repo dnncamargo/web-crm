@@ -37,7 +37,7 @@ export function TagDetailsPanelContent({ tag, categoryLabel, onEdit, onSetActive
               </span>
               {tag.entity === "product" && tag.group === PRODUCT_VARIATION_TAG_GROUP && (
                 <span>
-                  Categoria: <strong>{tag.categoryId ? categoryLabel || "Categoria não localizada" : "Todas as categorias"}</strong>
+                  Categoria: <strong>{tag.categoryId === null ? "Todas as categorias" : tag.categoryId ? categoryLabel || "Categoria não localizada" : "Categoria não definida"}</strong>
                 </span>
               )}
               <span className="summary-full">
