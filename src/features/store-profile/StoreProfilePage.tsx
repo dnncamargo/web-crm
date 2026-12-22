@@ -238,11 +238,11 @@ export function StoreProfilePage() {
                     </label>
 
                     <label className="panel-checkbox">
+                      <span>Imprimir CPF/CNPJ no pedido</span>
                       <input type="checkbox" checked={form.printTaxIdOnReceipt}
                         onChange={(event) => { setForm((current) => ({ ...current, printTaxIdOnReceipt: event.target.checked })); setSuccessMessage(""); }}
                         disabled={disabled}
                       />
-                      Imprimir CPF/CNPJ no pedido
                     </label>
 
                     <label>
