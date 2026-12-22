@@ -52,9 +52,13 @@ export function getProductVariationTagsForCategory(
   tags: readonly Tag[],
   categoryId?: string | null,
 ) {
+  if (!categoryId) {
+    return [];
+  }
+
   return tags.filter(
     (tag) =>
       isProductVariationTag(tag) &&
-      (tag.categoryId === null || (typeof tag.categoryId === "string" && tag.categoryId === categoryId)),
+      (tag.categoryId === null || tag.categoryId === categoryId),
   );
 }
