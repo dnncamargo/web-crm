@@ -89,6 +89,11 @@ describe("store profile persistence", () => {
     );
   });
 
+  it("loads the persisted enabled tax ID printing preference", async () => {
+    mocks.getDoc.mockResolvedValue({ exists: () => true, data: () => ({ displayName: "Loja Central", taxId: "12345678901", printTaxIdOnReceipt: true }) });
+    await expect(getStoreProfile()).resolves.toMatchObject({ displayName: "Loja Central", taxId: "12345678901", printTaxIdOnReceipt: true });
+  });
+
   it("persists an enabled tax ID printing preference", async () => {
     mocks.setDoc.mockResolvedValue(undefined);
     await saveStoreProfile({ displayName: "Loja Central", taxId: "12345678901", printTaxIdOnReceipt: true });
