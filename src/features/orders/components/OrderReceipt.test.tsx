@@ -37,21 +37,31 @@ describe("OrderReceipt", () => {
     expect(markup).toContain('src="/brand/brand-mark-print.bmp"');
   });
 
-  it("renders product labels and observations on separate lines with the optional store document", () => {
+  it("renders product variations, hashtags and italic notes in the requested order", () => {
     const itemOrder: Order = {
       ...order,
-      items: [{ id: "item-1", productId: "product-1", productName: "Produto", quantity: 1, unitPrice: 10, total: 10, tagIds: ["tag-1"], notes: "Manter refrigerado" }],
+      items: [{ id: "item-1", productId: "product-1", productName: "Brigadeiro gourmet", quantity: 1, unitPrice: 250, total: 250, tagIds: ["maracuja", "coco", "vegano", "sem-lactose"], notes: "Em formas de acetato" }],
     };
-    const product: Product = { id: "product-1", name: "Produto", active: true, tagIds: ["tag-1"] };
-    const tag: Tag = { id: "tag-1", label: "Congelado", slug: "congelado", entity: "product", active: true };
+    const product: Product = { id: "product-1", name: "Brigadeiro gourmet", active: true, tagIds: ["maracuja", "coco", "vegano", "sem-lactose"] };
+    const tags: Tag[] = [
+      { id: "maracuja", label: "Maracujá", slug: "maracuja", entity: "product", group: "Variações", active: true },
+      { id: "coco", label: "Coco", slug: "coco", entity: "product", group: "Variações", active: true },
+      { id: "vegano", label: "Vegano", slug: "vegano", entity: "product", group: "Rotulagem", active: true },
+      { id: "sem-lactose", label: "Sem lactose", slug: "sem-lactose", entity: "product", group: "Rotulagem", active: true },
+    ];
     const markup = renderToStaticMarkup(
-      <OrderReceipt order={itemOrder} products={[product]} tags={[tag]} storeProfile={{ displayName: "Loja", taxId: "12345678000199", printTaxIdOnReceipt: true }} storeDisplayName="Loja" />,
+      <OrderReceipt order={itemOrder} products={[product]} tags={tags} storeProfile={{ displayName: "Loja", taxId: "12345678000199", printTaxIdOnReceipt: true }} storeDisplayName="Loja" />,
     );
 
     expect(markup).toContain("CNPJ: 12.345.678/0001-99");
-    expect(markup).toContain("Congelado");
-    expect(markup).not.toContain("Rótulo:");
-    expect(markup).toContain("Observação: Manter refrigerado");
+    expect(markup).toContain("Maracujá");
+    expect(markup).toContain("Coco");
+    expect(markup).toContain("#Vegano #Sem lactose");
+    expect(markup).not.toContain("Observação:");
+    expect(markup).toContain('<p class="receipt-item-notes">Em formas de acetato</p>');
+    expect(markup.indexOf("Maracujá")).toBeLessThan(markup.indexOf("Coco"));
+    expect(markup.indexOf("Coco")).toBeLessThan(markup.indexOf("#Vegano #Sem lactose"));
+    expect(markup.indexOf("#Vegano #Sem lactose")).toBeLessThan(markup.indexOf("Em formas de acetato"));
   });
 
   it("keeps the default receipt free of Pix presentation", () => {
