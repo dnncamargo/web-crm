@@ -29,6 +29,7 @@ import { usePrinters } from "../printers/usePrinters";
 import { OrderReceipt } from "./components/OrderReceipt";
 import { ORDER_RECEIPT_LOGO_SRC } from "./orderReceiptBrand";
 import { createOrderReceiptDocument } from "./orderReceiptDocument";
+import { shareOrDownloadOrderReceiptPdf } from "./orderReceiptPdfSharing";
 import { createOrderReceiptPixProjection, getOrderReceiptPixAmount } from "./orderReceiptPix";
 import {
   isOrderReceiptPixOptionDisabled,
@@ -530,31 +531,14 @@ export function OrderReceiptPage() {
       const blob = pdf.output("blob");
       const safeOrderId = order.id.replace(/[^a-zA-Z0-9_-]/g, "") || "recibo";
       const fileName = `pedido-${safeOrderId}.pdf`;
-      const file = new File([blob], fileName, { type: "application/pdf" });
-
       setPdfError("");
 
-      if (
-        typeof navigator.share === "function"
-        && typeof navigator.canShare === "function"
-        && navigator.canShare({ files: [file] })
-      ) {
-        void navigator.share({ files: [file], title: `Pedido ${order.id}` }).catch((error: unknown) => {
-          if (error instanceof DOMException && error.name === "AbortError") return;
-          setPdfError("Não foi possível compartilhar o PDF. Tente novamente ou use outro navegador.");
+      void shareOrDownloadOrderReceiptPdf(blob, fileName, `Pedido ${order.id}`)
+        .catch((error: unknown) => {
+          setPdfError(error instanceof Error
+            ? error.message
+            : "Não foi possível salvar o PDF. Tente novamente.");
         });
-        return;
-      }
-
-      const objectUrl = URL.createObjectURL(blob);
-      const downloadLink = window.document.createElement("a");
-      downloadLink.href = objectUrl;
-      downloadLink.download = fileName;
-      downloadLink.style.display = "none";
-      window.document.body.appendChild(downloadLink);
-      downloadLink.click();
-      downloadLink.remove();
-      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1_000);
     } catch (error: unknown) {
       setPdfError(error instanceof Error ? error.message : "Não foi possível gerar o PDF do pedido.");
     }
