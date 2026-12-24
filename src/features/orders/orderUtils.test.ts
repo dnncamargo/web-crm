@@ -6,6 +6,7 @@ import {
   getOrderGeneratedCreditAmount,
   getPaymentStatus,
   isOrderPaymentCorrectable,
+  parseOrderQuantity,
 } from "./orderUtils";
 import type { Order, OrderPayment } from "./orderTypes";
 
@@ -23,6 +24,15 @@ function financial(overrides: Partial<{
     ...overrides,
   };
 }
+
+describe("order quantity parsing", () => {
+  it("preserves fractional quantities with comma or decimal point", () => {
+    expect(parseOrderQuantity("0,125")).toBe(0.125);
+    expect(parseOrderQuantity("0.125")).toBe(0.125);
+    expect(parseOrderQuantity("1,250")).toBe(1.25);
+    expect(parseOrderQuantity("")).toBe(0);
+  });
+});
 
 describe("order payment calculations", () => {
   it("uses legacy amountPaid when payments are absent", () => {
