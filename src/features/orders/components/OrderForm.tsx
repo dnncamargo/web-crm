@@ -901,11 +901,12 @@ export function OrderForm({ order, orders, clients, clientsLoading = false, addr
                         <label>
                           Quantidade
                           <input
+                            inputMode="decimal"
                             value={expandedItem.quantity}
                             onChange={(event) =>
                               updateItem(expandedItem.id, { quantity: event.target.value })
                             }
-                            placeholder="Ex: 1"
+                            placeholder="Ex: 0,125"
                           />
                         </label>
 
