@@ -97,6 +97,11 @@ export function compareOrderCreationDesc(
   return secondOrder.id.localeCompare(firstOrder.id);
 }
 
+export function parseOrderQuantity(value: string) {
+  const normalized = value.trim().replace(",", ".");
+  return normalized ? Number(normalized) : 0;
+}
+
 export function calculateOrderSubtotal(items: OrderItem[]) {
   return items.reduce((sum, item) => sum + item.total, 0);
 }

@@ -83,6 +83,38 @@ describe("order payment persistence", () => {
     expect(mocks.addDoc).toHaveBeenCalledWith("orders", expect.objectContaining({ payments: [], amountPaid: 0 }));
   });
 
+  it("persists a fractional item quantity without rounding", async () => {
+    mocks.addDoc.mockResolvedValue({ id: "order-fractional" });
+
+    await createOrder({
+      clientId: "client-1",
+      clientName: "Cliente",
+      deliveryDateTime: "2026-10-07T10:00",
+      items: [{
+        id: "item-1",
+        productId: "product-kg",
+        productName: "Produto por quilo",
+        quantity: 0.125,
+        unit: "kg",
+        unitPrice: 80,
+        total: 10,
+      }],
+      subtotal: 10,
+      deliveryFee: 0,
+      total: 10,
+      amountPaid: 0,
+      payments: [],
+      orderStatus: "active",
+      tagIds: [],
+    });
+
+    expect(mocks.addDoc).toHaveBeenCalledWith("orders", expect.objectContaining({
+      items: [expect.objectContaining({ quantity: 0.125, unit: "kg", unitPrice: 80, total: 10 })],
+      subtotal: 10,
+      total: 10,
+    }));
+  });
+
   it("appends a payment to a modern order and preserves creditApplied", async () => {
     const transaction = setupTransaction(baseOrder({
       id: "order-1",

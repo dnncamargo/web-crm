@@ -10,6 +10,7 @@ import {
   getOrderBalanceInfo,
   getOrderItemProductName,
   getPaymentStatus,
+  parseOrderQuantity,
 } from "../orderUtils";
 import { Button } from "../../../components/ui/Button";
 import { SlidePanel } from "../../../components/ui/SlidePanel";
@@ -103,7 +104,7 @@ function getFinancialSignature(
     deliveryFee: parseMoneyOrZero(deliveryFee),
     items: items.map(({ productId, quantity, unit, unitPrice }) => ({
       productId,
-      quantity: Number(quantity.replace(",", ".")),
+      quantity: parseOrderQuantity(quantity),
       unit: unit.trim(),
       unitPrice: parseMoneyOrZero(unitPrice),
     })),
@@ -292,7 +293,7 @@ export function OrderForm({ order, orders, clients, clientsLoading = false, addr
 
   const parsedItems: OrderItem[] = items
     .map((item) => {
-      const quantity = Number(item.quantity.replace(",", "."));
+      const quantity = parseOrderQuantity(item.quantity);
       const unitPrice = parseMoneyOrZero(item.unitPrice);
       const productName = getOrderItemProductName(item, products);
       const savedItem = order?.items.find((currentItem) => currentItem.id === item.id);
@@ -900,11 +901,12 @@ export function OrderForm({ order, orders, clients, clientsLoading = false, addr
                         <label>
                           Quantidade
                           <input
+                            inputMode="decimal"
                             value={expandedItem.quantity}
                             onChange={(event) =>
                               updateItem(expandedItem.id, { quantity: event.target.value })
                             }
-                            placeholder="Ex: 1"
+                            placeholder="Ex: 0,125"
                           />
                         </label>
 

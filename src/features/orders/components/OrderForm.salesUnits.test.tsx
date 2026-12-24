@@ -314,6 +314,43 @@ describe("OrderForm sales units", () => {
     expect(products[0]?.unit).toBe("cento");
   });
 
+  it("creates an order with a fractional quantity in kilograms", async () => {
+    const user = userEvent.setup();
+    const onSave = vi.fn(async () => undefined);
+    render(
+      <OrderForm
+        orders={[]}
+        clients={clients}
+        addresses={addresses}
+        products={[{ ...products[0]!, unit: "kg", suggestedPrice: 80 }]}
+        salesUnitOptions={["kg"]}
+        onCancel={() => undefined}
+        onSave={onSave}
+      />,
+    );
+
+    const clientInput = screen.getByRole("combobox", { name: "Cliente" });
+    await user.type(clientInput, "Ana");
+    await user.click(screen.getByRole("option", { name: /Ana Souza/ }));
+    await user.type(screen.getByLabelText("Data e hora da entrega"), "2026-11-20T12:00");
+    await user.selectOptions(screen.getByLabelText("Produto"), "cake");
+    await user.clear(screen.getByLabelText("Quantidade"));
+    await user.type(screen.getByLabelText("Quantidade"), "0,125");
+    await user.click(screen.getByRole("button", { name: "Salvar pedido" }));
+
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith(expect.objectContaining({
+      items: [expect.objectContaining({
+        productId: "cake",
+        quantity: 0.125,
+        unit: "kg",
+        unitPrice: 80,
+        total: 10,
+      })],
+      subtotal: 10,
+      total: 10,
+    })));
+  });
+
   it("selects the active default after asynchronous unit loading", async () => {
     const view = render(
       <OrderForm
