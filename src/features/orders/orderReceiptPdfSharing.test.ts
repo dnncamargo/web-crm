@@ -3,15 +3,32 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { shareOrDownloadOrderReceiptPdf } from "./orderReceiptPdfSharing";
 
+const originalCreateObjectURL = Object.getOwnPropertyDescriptor(URL, "createObjectURL");
+const originalRevokeObjectURL = Object.getOwnPropertyDescriptor(URL, "revokeObjectURL");
+
 afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+
+  if (originalCreateObjectURL) {
+    Object.defineProperty(URL, "createObjectURL", originalCreateObjectURL);
+  } else {
+    Reflect.deleteProperty(URL, "createObjectURL");
+  }
+
+  if (originalRevokeObjectURL) {
+    Object.defineProperty(URL, "revokeObjectURL", originalRevokeObjectURL);
+  } else {
+    Reflect.deleteProperty(URL, "revokeObjectURL");
+  }
 });
 
 function mockDownload() {
   const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
-  const createObjectURL = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:receipt");
-  const revokeObjectURL = vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => undefined);
+  const createObjectURL = vi.fn().mockReturnValue("blob:receipt");
+  const revokeObjectURL = vi.fn();
+  Object.defineProperty(URL, "createObjectURL", { configurable: true, value: createObjectURL });
+  Object.defineProperty(URL, "revokeObjectURL", { configurable: true, value: revokeObjectURL });
   return { click, createObjectURL, revokeObjectURL };
 }
 
